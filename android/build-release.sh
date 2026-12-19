@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the official Saurabh Shishnari APK with the existing production signing key.
+# Build the official Saurabh Stationery APK with the existing production signing key.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
@@ -21,6 +21,6 @@ jar cf "$OUT/classes.jar" -C "$OUT/classes" .
 "$BT/d8" --min-api 26 --lib "$JAR" --output "$OUT/dex" "$OUT/classes.jar"
 (cd "$OUT/dex" && zip -q "$OUT/unsigned.apk" classes*.dex)
 "$BT/zipalign" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
-"$BT/apksigner" sign --ks "$MEENA_KEYSTORE" --ks-key-alias "$MEENA_KEY_ALIAS" --ks-pass env:MEENA_STORE_PASSWORD --key-pass env:MEENA_KEY_PASSWORD --out "$OUT/Saurabh-Shishnari-0.4.apk" "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose --print-certs "$OUT/Saurabh-Shishnari-0.4.apk"
-"$BT/aapt" dump badging "$OUT/Saurabh-Shishnari-0.4.apk" | sed -n '1,15p'
+"$BT/apksigner" sign --ks "$MEENA_KEYSTORE" --ks-key-alias "$MEENA_KEY_ALIAS" --ks-pass env:MEENA_STORE_PASSWORD --key-pass env:MEENA_KEY_PASSWORD --out "$OUT/Saurabh-Stationery-0.4.apk" "$OUT/aligned.apk"
+"$BT/apksigner" verify --verbose --print-certs "$OUT/Saurabh-Stationery-0.4.apk"
+"$BT/aapt" dump badging "$OUT/Saurabh-Stationery-0.4.apk" | sed -n '1,15p'

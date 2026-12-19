@@ -1,4 +1,4 @@
-name: Saurabh Shishnari Android preview
+name: Saurabh Stationery Android preview
 on:
   push:
     branches: [meena-v0.4]
@@ -21,6 +21,6 @@ jobs:
         run: bash android/build-preview.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Saurabh-Shishnari-0.4-preview
-          path: android/build-preview/Saurabh-Shishnari-0.4-preview.apk
+          name: Saurabh-Stationery-0.4-preview
+          path: android/build-preview/Saurabh-Stationery-0.4-preview.apk
           if-no-files-found: error

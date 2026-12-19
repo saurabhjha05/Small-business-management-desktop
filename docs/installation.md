@@ -1,0 +1,33 @@
+# Installation and local operation
+
+The existing builds were designed for Windows 10/11 x64. The target shop uses a basic processor, 4 GB RAM and a hard disk; performance on that exact machine still requires verification. Android companion support starts at Android 8.0 (API 26).
+
+## Windows v0.3
+
+After obtaining the installer from the release assets, launch it and choose whether to create a shortcut and start the local service at Windows sign-in. Click Install. The bundled runtime and model do not need a separate Python installation.
+
+Open Saurabh Stationery using the desktop or Start menu shortcut. The normal service uses `http://127.0.0.1:8741/`. The separate v0.3 practice mode uses `http://127.0.0.1:8745/`. The program can launch with an Edge or Chrome application window where available.
+
+## Portable v0.2
+
+Use Extract All on the download. Open `Start.cmd` for ordinary sales or `Preview.cmd` for practice data. Keep the console open. The practice server uses port 8743.
+
+## Phone pairing
+
+Connect the Android phone and computer to the same private shop Wi-Fi. Open Settings in the Windows application, select Pair phone and compare the displayed certificate fingerprint. Enter the computer address, fingerprint and temporary pairing code in the Android app. Do not forward the server port to the public Internet. Payment alerts are optional and should be checked against the original merchant app.
+
+## Data and backup
+
+The installer stores business data under the Windows user's local application data folder in `Saurabh Stationery/Data` and practice data in `Saurabh Stationery/Practice`. Back up the database to a separate protected storage device regularly. For migration from the portable application, stop both services, preserve the original files and copy the portable business data into an empty destination. Never overwrite an existing ledger blindly.
+
+Uninstallation is designed to retain business and practice records. Closing the Windows app window does not stop the local server; use the Start menu's Stop background service shortcut when needed.
+
+## Printers and background removal
+
+Test page size, duplex support, output and physical photo dimensions on the actual printer. Preview mode provides a combined PDF and lets the Windows/browser print dialog handle the printer choice. With a physical printer, driver support determines direct print behaviour. Confirm payment separately from a print submission.
+
+Offline portrait matting requires no API key. For optional online processing, add your own provider key in Settings. Only use customer photos with authorization. Clear temporary files after use.
+
+## Android installation
+
+Use the APK from a trusted release and leave Play Protect enabled. The application requests Internet and network state permissions. Notification listener access is optional and subject to Android security controls. The speech recognition service may process audio online. Never grant unnecessary access to an unfamiliar application.

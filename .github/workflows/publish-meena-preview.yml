@@ -1,0 +1,26 @@
+name: Publish MEENA 0.4 preview APK
+on:
+  push:
+    branches: [meena-v0.4]
+    paths: ['.github/workflows/publish-meena-preview.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MEENA-0.4-preview
+          run-id: '50507905119'
+          github-token: ${{ github.token }}
+          path: preview
+      - name: Publish verified preview APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test -s preview/MEENA-0.4-preview.apk
+          sha256sum preview/MEENA-0.4-preview.apk
+          gh release create v0.4-preview preview/MEENA-0.4-preview.apk --target c7fd6cb8766c49a3c2e9726716eb01c3341dada6 --prerelease --title "MEENA 0.4 Android UI Preview" --notes "Side-by-side UI test build from the verified Android workflow. Uses a preview signing key and a separate application ID; this is not an upgrade to MEENA 0.3. Physical phone and shop PC connectivity testing are pending."

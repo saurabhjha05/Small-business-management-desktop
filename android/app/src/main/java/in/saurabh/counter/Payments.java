@@ -16,7 +16,10 @@ public class Payments extends NotificationListenerService {
  static String hex(byte[] b)throws Exception{StringBuilder s=new StringBuilder();for(byte x:MessageDigest.getInstance("SHA-256").digest(b))s.append(String.format("%02x",x&255));return s.toString();}
  static JSONObject post(Context context,String op,JSONObject body)throws Exception {
   SharedPreferences p=pref(context);
-  String host=p.getString("host",""),pin=p.getString("pin","");
+  return postAt(context,op,body,p.getString("host",""),p.getString("pin",""));
+ }
+ static JSONObject postAt(Context context,String op,JSONObject body,String host,String pin)throws Exception {
+  SharedPreferences p=pref(context);
   if(!host.matches("(192\\.168|10\\.\\d{1,3}|172\\.(1[6-9]|2\\d|3[01]))\\.\\d{1,3}\\.\\d{1,3}")||!pin.matches("[a-f0-9]{16}"))throw new IOException("Check PC address and 16-character fingerprint.");
   ConnectivityManager cm=context.getSystemService(ConnectivityManager.class);
   Network net=cm.getActiveNetwork(); NetworkCapabilities nc=cm.getNetworkCapabilities(net);

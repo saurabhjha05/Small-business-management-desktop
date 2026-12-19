@@ -46,3 +46,7 @@
 **/node_modules/
 Thumbs.db
 .DS_Store
+
+# Android local build outputs
+android/build-preview/
+android/build-release/

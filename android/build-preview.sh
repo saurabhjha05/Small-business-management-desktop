@@ -8,7 +8,7 @@ JAR="$SDK/platforms/android-35/android.jar"
 SRC=android/app/src/main
 OUT="$PWD/android/build-preview"
 mkdir -p "$OUT/classes" "$OUT/dex"
-sed 's/package="in.saurabh.counter"/package="in.saurabh.counter.preview"/;s/android:label="MEENA"/android:label="MEENA Preview"/' "$SRC/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
+sed 's/package="in.saurabh.counter"/package="in.saurabh.counter.namingpreview"/' "$SRC/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
 "$BT/aapt2" compile --dir "$SRC/res" -o "$OUT/resources.zip"
 "$BT/aapt2" link -I "$JAR" --manifest "$OUT/AndroidManifest.xml" -o "$OUT/unsigned.apk" "$OUT/resources.zip"
 find "$SRC/java" -name '*.java' > "$OUT/sources.txt"
@@ -18,8 +18,8 @@ jar cf "$OUT/classes.jar" -C "$OUT/classes" .
 (cd "$OUT/dex" && zip -q "$OUT/unsigned.apk" classes*.dex)
 "$BT/zipalign" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 if [[ ! -e "$OUT/preview.keystore" ]]; then
-  keytool -genkeypair -keystore "$OUT/preview.keystore" -storepass android -keypass android -alias preview -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=MEENA Preview"
+  keytool -genkeypair -keystore "$OUT/preview.keystore" -storepass android -keypass android -alias preview -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Saurabh Shishnari Preview"
 fi
-"$BT/apksigner" sign --ks "$OUT/preview.keystore" --ks-pass pass:android --key-pass pass:android --out "$OUT/MEENA-0.4-preview.apk" "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose "$OUT/MEENA-0.4-preview.apk"
-"$BT/aapt" dump badging "$OUT/MEENA-0.4-preview.apk" | head -15
+"$BT/apksigner" sign --ks "$OUT/preview.keystore" --ks-pass pass:android --key-pass pass:android --out "$OUT/Saurabh-Shishnari-0.4-preview.apk" "$OUT/aligned.apk"
+"$BT/apksigner" verify --verbose "$OUT/Saurabh-Shishnari-0.4-preview.apk"
+"$BT/aapt" dump badging "$OUT/Saurabh-Shishnari-0.4-preview.apk" | head -15

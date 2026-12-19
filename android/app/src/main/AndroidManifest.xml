@@ -3,7 +3,7 @@
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 <queries><intent><action android:name="android.speech.action.RECOGNIZE_SPEECH"/></intent></queries>
-<application android:icon="@drawable/shop" android:allowBackup="false" android:label="MEENA" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false">
+<application android:icon="@drawable/shop" android:roundIcon="@drawable/shop" android:allowBackup="false" android:label="Saurabh Shishnari" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false">
 <activity android:name="in.saurabh.counter.Main" android:exported="true" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
-<service android:name="in.saurabh.counter.Payments" android:label="MEENA payment review" android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service>
+<service android:name="in.saurabh.counter.Payments" android:label="Saurabh Shishnari payment review" android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service>
 </application></manifest>

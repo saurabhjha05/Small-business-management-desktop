@@ -49,7 +49,7 @@ public class Main extends Activity {
   LinearLayout header=add(new LinearLayout(this));header.setGravity(Gravity.CENTER_VERTICAL);
   ImageView logo=new ImageView(this);int icon=getResources().getIdentifier("shop","drawable",getPackageName());if(icon!=0)logo.setImageResource(icon);
   header.addView(logo,new LinearLayout.LayoutParams(dp(44),dp(44)));
-  TextView brand=new TextView(this);brand.setText("MEENA\nSaurabh Stationery");brand.setTextColor(navy);brand.setTextSize(15);brand.setTypeface(Typeface.DEFAULT_BOLD);brand.setPadding(dp(10),0,0,0);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+  TextView brand=new TextView(this);brand.setText("Saurabh Shishnari");brand.setTextColor(navy);brand.setTextSize(15);brand.setTypeface(Typeface.DEFAULT_BOLD);brand.setPadding(dp(10),0,0,0);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
   Button settings=new Button(this);settings.setText("⚙");settings.setTextSize(23);settings.setContentDescription("Settings");settings.setAllCaps(false);settings.setTextColor(navy);settings.setBackground(shape(Color.WHITE,18));header.addView(settings,new LinearLayout.LayoutParams(dp(50),dp(50)));settings.setOnClickListener(v->settings());
   space(18);greeting=label("",29);updateGreeting();label("Ready to record a sale or expense?",17);
   space(20);

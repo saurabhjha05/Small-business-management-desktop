@@ -1,0 +1,180 @@
+import os,sys,pathlib,threading,sqlite3,json,datetime as dt,base64,io,ssl,secrets,socket,webbrowser,time,ipaddress,urllib.request,urllib.error,hashlib,traceback
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+P=pathlib.Path
+ROOT=P(__file__).resolve().parent
+vendor=ROOT/'deps'
+sys.path[:0]=[str(vendor/s) for s in ('','win32','win32/lib','pywin32_system32','Pythonwin')]
+if (vendor/'pywin32_system32').exists():dll=os.add_dll_directory(str(vendor/'pywin32_system32'))
+DATA=P(os.environ.get('SHOP_DATA',ROOT/'Private'))
+DATA.mkdir(exist_ok=True)
+from datetime import timezone,timedelta
+def now():return dt.datetime.now(timezone(timedelta(hours=5,minutes=30)))
+def today():return now().date().isoformat()
+def db():return sqlite3.connect(DATA/'shop.db',timeout=10)
+rates={'B&W print':2,'B&W bulk':1,'Bulk above (pages)':100,'B&W duplex':3,'Colour print':10,'Colour bulk':7,'Colour special':5,'Suggest bulk above':30,'B&W photocopy':1,'Colour photocopy':10,'Binding small':30,'Binding large':40,'Small up to (pages)':50,'A4 lamination':20,'4 photos':30,'8 photos':50,'BSES per ₹1,000':10}
+with db() as c:
+ c.executescript("""CREATE TABLE IF NOT EXISTS ledger(id TEXT PRIMARY KEY, stamp TEXT,kind TEXT,category TEXT,description TEXT,qty INT,amount INT,method TEXT,principal INT,void INT DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS config(k TEXT PRIMARY KEY,v TEXT);
+ CREATE TABLE IF NOT EXISTS reminders(id INTEGER PRIMARY KEY,due TEXT,title TEXT,done INT DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS closing(day TEXT PRIMARY KEY,opening INT,expected INT,counted INT);
+ CREATE TABLE IF NOT EXISTS alerts(id TEXT PRIMARY KEY,stamp TEXT,provider TEXT,amount INT,status TEXT DEFAULT 'Pending');""")
+def config(c,k,default=''):
+ row=c.execute('select v from config where k=?',(k,)).fetchone()
+ return row[0] if row else default
+def put(c,k,v):c.execute('insert or replace into config values(?,?)',(k,v))
+def rows(c,sql,args=()):
+ cur=c.execute(sql,args)
+ return [dict(zip([i[0] for i in cur.description],r)) for r in cur]
+def money(v):
+ from decimal import Decimal
+ n=Decimal(str(v))*100
+ if not 0<=n<=1000000000 or n!=int(n):raise ValueError('Check the amount')
+ return int(n)
+def backup():
+ folder=DATA/'Backups';folder.mkdir(exist_ok=True)
+ with db() as src,sqlite3.connect(folder/(today()+'.db')) as dest:src.backup(dest)
+ for f in sorted(folder.glob('????-??-??.db'))[:-31]:f.unlink()
+def entry(c,d):
+ day=today()
+ if c.execute('select 1 from closing where day=?',(day,)).fetchone():raise ValueError('Day closed. Reopen it on the PC first.')
+ kind=d['kind'];cat=d['category'].strip()[:60];method=d['method'];qty=int(d.get('qty',1));amt=money(d['amount']);principal=money(d.get('principal',0))
+ if kind not in ('Sale','Expense') or method not in ('Cash','UPI') or qty<1 or not cat or not amt or principal and (cat!='BSES' or kind!='Sale'):raise ValueError('Check category, quantity and amount.')
+ key=d['id'][:100]
+ if not key:raise ValueError('Missing transaction ID')
+ c.execute('insert or ignore into ledger values(?,?,?,?,?,?,?,?,?,0)',(key,now().isoformat(timespec='seconds'),kind,cat,d.get('description','').strip()[:250],qty,amt,method,principal))
+ if d.get('alert') and c.execute('select changes()').fetchone()[0]:match(c,d['alert'],key)
+def match(c,a,k):
+ if not c.execute("""update alerts set status=? where id=? and status='Pending' and amount=(select amount+principal from ledger where id=? and method='UPI' and kind='Sale' and void=0) and not exists(select 1 from alerts where status=?)""",(k,a,k,k)).rowcount:raise ValueError('Select an unmatched UPI sale with the same total.')
+def business(op,d,phone):
+ day=today()
+ with db() as c:
+  c.execute('begin immediate')
+  if op=='entry':entry(c,d)
+  elif op=='alert':
+   if d['provider'] not in ['Paytm','Google Pay']:raise ValueError('Unknown source')
+   stamp=dt.datetime.fromtimestamp(int(d['time'])/1000,now().tzinfo).isoformat(timespec='seconds')
+   c.execute('insert or ignore into alerts(id,stamp,provider,amount) values(?,?,?,?)',(d['id'][:100],stamp,d['provider'],money(d['amount'])))
+  elif op=='rates':put(c,'rates',json.dumps({k:money(d[k])/100 for k in rates}))
+  elif op=='addReminder':c.execute('insert into reminders(due,title) values(?,?)',(dt.date.fromisoformat(d['due']).isoformat(),d['title'][:150]))
+  elif op=='done':c.execute('update reminders set done=1 where id=?',(d['id'],))
+  elif op=='dismiss':c.execute("update alerts set status='Dismissed' where id=?",(d['id'],))
+  elif op=='match':match(c,d['alert'],d['id'])
+  elif op=='void':
+   if c.execute('select 1 from closing where day=?',(day,)).fetchone():raise ValueError('Reopen the day first.')
+   c.execute('update ledger set void=1 where id=? and substr(stamp,1,10)=?',(d['id'],day))
+   c.execute("update alerts set status='Pending' where status=?",(d['id'],))
+  elif op=='close':
+   opening=money(d['opening']);counted=money(d['counted'])
+   net=c.execute("select coalesce(sum(case kind when 'Sale' then amount+principal else -amount end),0) from ledger where void=0 and method='Cash' and substr(stamp,1,10)=?",(day,)).fetchone()[0]
+   c.execute('insert into closing values(?,?,?,?)',(day,opening,opening+net,counted))
+  elif op=='reopen':c.execute('delete from closing where day=?',(day,))
+  elif op=='state':
+   start=dt.date.fromisoformat(d.get('start',day)).isoformat();end=dt.date.fromisoformat(d.get('end',day)).isoformat()
+   rec=rows(c,"select * from ledger where void=0 and substr(stamp,1,10) between ? and ? order by rowid desc",(start,end))
+   return dict(day=day,items=rec,rates=rates|json.loads(config(c,'rates','{}')),reminders=rows(c,'select * from reminders where done=0 order by due'),alerts=rows(c,"select * from alerts where status='Pending' order by stamp desc"),closing=rows(c,'select * from closing order by day desc limit 31'),linked=bool(config(c,'token')),key=bool(key_value()),network=network)
+  elif op=='pair':
+   if not network:raise ValueError('Start phone support first')
+   global code
+   code=(secrets.token_hex(5),time.time()+300)
+   return {'code':code[0],'fingerprint':fingerprint}
+  elif op=='unlink':
+   code=('',0);put(c,'token','')
+  elif op=='connect':
+   if time.time()>code[1] or not secrets.compare_digest(code[0],d['code']):raise ValueError('Pairing code expired or incorrect')
+   code=('',0);token=secrets.token_hex(32);put(c,'token',token);return {'token':token}
+  else:raise ValueError('Unknown action')
+ if op=='close':backup()
+ return {'ok':True}
+def key_value():
+ f=DATA/'clear.key'
+ if os.environ.get('CLEARBACKDROP_API_KEY'):return os.environ['CLEARBACKDROP_API_KEY']
+ if not f.exists():return ''
+ import win32crypt
+ return win32crypt.CryptUnprotectData(f.read_bytes(),None,None,None,0)[1].decode()
+def b64(x):return base64.b64encode(x).decode()
+def export():
+ import openpyxl
+ w=openpyxl.Workbook();w.remove(w.active)
+ with db() as c:
+  for table in ('ledger','closing'):
+   sh=w.create_sheet(table.title());cur=c.execute('select * from '+table);cols=[z[0] for z in cur.description];sh.append(cols)
+   for row in cur:
+    sh.append([x/100 if k in ('amount','principal','opening','expected','counted') else "'"+x if isinstance(x,str) and x.startswith(('=','+','-','@')) else x for k,x in zip(cols,row)])
+   sh.freeze_panes='A2';sh.auto_filter.ref=sh.dimensions
+   for col in sh.columns:sh.column_dimensions[col[0].column_letter].width=28
+ buf=io.BytesIO();w.save(buf);return {'file':b64(buf.getvalue())}
+network='';code=('',0);pdfLock=threading.Lock()
+def local(op,d):
+ if op=='export':return export()
+ if op=='backup':backup();return {'folder':str(DATA/'Backups')}
+ if op=='key':
+  import win32crypt
+  (DATA/'clear.key').write_bytes(win32crypt.CryptProtectData(d['key'].strip().encode(),'Clear Backdrop',None,None,None,0));return {}
+ if op=='remove':
+  if not key_value():raise ValueError('Enter your Clear Backdrop key in Settings.')
+  sep=secrets.token_hex(16)
+  content=(f'--{sep}\r\nContent-Disposition: form-data; name="image"; filename="photo.jpg"\r\nContent-Type: image/jpeg\r\n\r\n').encode()+base64.b64decode(d['image'])+f'\r\n--{sep}--\r\n'.encode()
+  req=urllib.request.Request('https://clearbackdrop.com/api/v1/remove-background',content,{'X-API-Key':key_value(),'Content-Type':'multipart/form-data; boundary='+sep})
+  try:
+   with urllib.request.urlopen(req,timeout=45) as r:png=r.read(16000000)
+  except OSError as e:raise ValueError('Clear Backdrop unavailable. Check key, credit and connection. '+str(e))
+  if not png.startswith(b'\x89PNG'):raise ValueError('No PNG returned. Check Clear Backdrop account.')
+  return {'image':b64(png)}
+ if op in ('inspect','print','merge','sheet','printers','preview'):
+  import studio
+  with pdfLock:return studio.run(op,d)
+ if op=='enable':
+  if not network:start_phone()
+  return {'address':network}
+ return business(op,d,False)
+class Handler(BaseHTTPRequestHandler):
+ def log_message(self,*a):pass
+ def send(self,data,mime='application/json',status=200):
+  self.send_response(status);self.send_header('Content-Type',mime);self.send_header('Cache-Control','no-store');self.send_header('X-Frame-Options','DENY');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+ def valid(self):return self.headers.get('Host')=='127.0.0.1:8741'
+ def do_GET(self):
+  if self.server.phone or not self.valid():return self.send_error(403)
+  f=self.path.split('?')[0].strip('/') or 'index.html'
+  if f not in ('index.html','app.js','style.css','icons.js','desk.svg'):return self.send_error(404)
+  self.send((ROOT/'web'/f).read_bytes(),{'.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.svg':'image/svg+xml'}[P(f).suffix])
+ def do_POST(self):
+  try:
+   op=self.path.strip('/');phone=self.server.phone;n=int(self.headers['Content-Length'])
+   if phone:
+    if op not in ('connect','alert','entry','state') or n>8192:return self.send_error(403)
+    if op!='connect':
+     with db() as c:t=config(c,'token')
+     if not t or not secrets.compare_digest(t,self.headers.get('X-Shop','')):return self.send(b'{"error":"Pair phone again"}',status=401)
+   elif not self.valid() or self.headers.get('X-Shop')!='local' or self.headers.get('Origin','http://127.0.0.1:8741')!='http://127.0.0.1:8741':return self.send_error(403)
+   if not 0<=n<=95000000:raise ValueError('Please split this large batch.')
+   d=json.loads(self.rfile.read(n));result=business(op,d,True) if phone else local(op,d)
+   self.send(json.dumps(result).encode())
+  except Exception as e:self.send(json.dumps({'error':str(e)[:400]}).encode(),status=400)
+def start_phone():
+ global network,fingerprint
+ from cryptography import x509
+ from cryptography.hazmat.primitives import hashes,serialization
+ from cryptography.hazmat.primitives.asymmetric import rsa
+ pem=DATA/'phone.pem'
+ if not pem.exists():
+  k=rsa.generate_private_key(public_exponent=65537,key_size=2048);name=x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME,'Saurabh Stationery')])
+  cert=x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(k.public_key()).serial_number(x509.random_serial_number()).not_valid_before(now()-timedelta(days=1)).not_valid_after(now()+timedelta(days=3650)).sign(k,hashes.SHA256())
+  pem.write_bytes(cert.public_bytes(serialization.Encoding.PEM)+k.private_bytes(serialization.Encoding.PEM,serialization.PrivateFormat.PKCS8,serialization.NoEncryption()))
+ fingerprint=x509.load_pem_x509_certificate(pem.read_bytes()).fingerprint(hashes.SHA256()).hex()
+ ips=[a for a in socket.gethostbyname_ex(socket.gethostname())[2] if a.startswith(('192.168.','10.')) or ipaddress.ip_address(a) in ipaddress.ip_network('172.16.0.0/12')]
+ if not ips:raise ValueError('Connect to the shop Wi-Fi and retry.')
+ addr=sorted(ips,key=lambda a:not a.startswith('192.168.'))[0]
+ ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);ctx.load_cert_chain(str(pem))
+ s=ThreadingHTTPServer((addr,8742),Handler);s.phone=True;s.socket=ctx.wrap_socket(s.socket,server_side=True)
+ threading.Thread(target=s.serve_forever,daemon=True).start();network=addr
+ (DATA/'enable-phone').touch()
+if __name__=='__main__':
+ try:s=ThreadingHTTPServer(('127.0.0.1',8741),Handler)
+ except OSError:webbrowser.open('http://127.0.0.1:8741');sys.exit()
+ s.phone=False;backup()
+ if (DATA/'enable-phone').exists():
+  try:start_phone()
+  except Exception as e:print(e)
+ print('Saurabh Stationery | http://127.0.0.1:8741 | Keep this window open during business hours.')
+ if not os.environ.get('SHOP_TEST'):webbrowser.open('http://127.0.0.1:8741')
+ s.serve_forever()

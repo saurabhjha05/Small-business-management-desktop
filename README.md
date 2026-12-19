@@ -13,7 +13,13 @@ Small retail shops need dependable tools for everyday work. This project brings 
 
 The application is designed around low-cost operation, large readable controls and minimal typing. Most core workflows do not depend on a cloud server or a recurring software subscription.
 
-> **Repository status:** Initial documentation has been published. Source files and downloadable release assets from the existing builds are awaiting import and verification. This repository is not yet a complete buildable checkout.
+## Source code
+
+[Download the source ZIP](https://github.com/saurabhjha05/Small-business-management-desktop/raw/main/Shop-source.zip) or browse the [Windows desktop](desktop/) and [Android companion](android/app/src/main/) files. The ZIP contains the same 11 source files as this snapshot.
+
+The desktop entry point is [shop.py](desktop/shop.py). Keep [studio.py](desktop/studio.py) and the [web interface](desktop/web/) alongside it. The app creates a local `Private` directory for shop data by default.
+
+The [Android manifest](android/app/src/main/AndroidManifest.xml) declares version 0.1. The snapshot excludes Gradle build files, installer sources, model weights, and bundled dependencies. It has not been verified against the v0.2 or v0.3 builds. The feature descriptions below cover the wider pilot project.
 
 ## Features
 

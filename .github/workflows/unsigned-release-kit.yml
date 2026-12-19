@@ -1,0 +1,29 @@
+name: Saurabh Stationery private signing kit
+on:
+  push:
+    branches: [meena-v0.4]
+    paths:
+      - 'android/build-unsigned-release.sh'
+      - 'android/signing-kit/**'
+      - '.github/workflows/unsigned-release-kit.yml'
+permissions:
+  contents: read
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0"
+      - name: Build unsigned app and assemble signing kit
+        run: bash android/build-unsigned-release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Saurabh-Stationery-0.4-signing-kit
+          path: android/signing-kit-output/
+          if-no-files-found: error

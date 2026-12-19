@@ -1,0 +1,40 @@
+# Release history
+
+This page records existing pilot builds. It does not represent published GitHub Release objects or uploaded assets yet.
+
+## v0.3 — Desktop installer and MEENA companion
+
+Expected assets:
+
+- `Saurabh-Stationery-Setup-0.3.exe` (93,801,472 bytes)
+- `MEENA-0.3.apk` (222,180 bytes)
+- `Saurabh-Stationery.ico`
+
+### Highlights
+
+- Per-user Windows installer with custom icon, desktop and Start menu shortcuts.
+- Optional startup at sign-in and no console during normal use.
+- Business and practice databases are separated; program reinstall and uninstall are designed to preserve records.
+- Matching Android icon and branding, practice mode and transaction review.
+- APK retains the earlier signing certificate for in-place updates.
+
+### Validation
+
+Isolated installer tests passed for installation, shortcuts, background startup, reinstallation, and removal while retaining the test database. APK v2 and v3 signatures and archive alignment were verified. Real Android installation, Google Play Protect assessment, specific printer drivers and shop computer performance remain outstanding.
+
+## v0.2 — Portable Windows build
+
+Expected asset:
+
+- `Saurabh-Stationery-0.2.zip` (88,507,680 bytes)
+
+### Highlights
+
+- Direct Windows launch and separate guided practice mode.
+- MODNet offline portrait segmentation with optional online background removal.
+- Combined PDF preview and bounded worker execution for print processing.
+- Editable rates, ledger, reports, Excel export, reminders and backups.
+
+### Validation
+
+Local tests verified PDF combination, A4 passport photo output, ledger calculations, payment matching and export. Complete online background removal and physical printer output were not verified.

@@ -1,0 +1,45 @@
+name: Publish Saurabh Stationery 0.6.1 for Windows
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-windows-0.6.1.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    if: github.event.before == 'ef80474c1d5eb55232913b63f7c8a06e48629b2f'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Saurabh-Stationery-Windows-0.6.1
+          run-id: '51436279906'
+          github-token: ${{ github.token }}
+          path: package
+      - name: Verify Windows build and publish installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd package
+          file=Saurabh-Stationery-Setup-0.6.1.exe
+          test "$(gh api "repos/$GH_REPO/actions/runs/51436279906" --jq '.conclusion + ":" + .head_sha')" = "success:a663522f3753f62b692748bce060078c2d858bcf"
+          echo "267231fceb4f5a81a700c0aa09f71c24ef36278d467da7cb58fef03460e090de  $file" | sha256sum --check
+          sha256sum "$file" > "$file.sha256"
+          cat > notes.md <<'NOTES'
+          ## Windows 10/11 x64
+
+          Download **Saurabh-Stationery-Setup-0.6.1.exe** below. This is the complete shop application. Android stays on v0.4.
+
+          The dashboard shows **Good night** from 10 PM until 5 AM IST, including 2:20 AM. It refreshes while the app is open and when the window regains focus.
+
+          To restore the original logo, put Saurabh-Stationery(1).ico beside the installer or choose it on the **Original shop logo** page. Setup copies the selected icon for Windows shortcuts, the sidebar and the browser tab. The installer itself uses the default icon.
+
+          Back up your shop data and stop both shop and practice services from Start before installing under your usual Windows login. Check the existing ledger before recording sales. The Android companion can keep its existing pairing.
+
+          Tested with a sample ICO and an isolated Windows ledger. The installer is unsigned.
+          NOTES
+          gh release create v0.6.1 "$file" "$file.sha256" --target "$GITHUB_SHA" --title "Saurabh Stationery 0.6.1 for Windows" --notes-file notes.md

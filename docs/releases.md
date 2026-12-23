@@ -1,5 +1,13 @@
 # Release history
 
+## v0.6.1 — Windows greeting and logo
+
+[Windows installer](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.6.1/Saurabh-Stationery-Setup-0.6.1.exe) · [Upgrade guide](installation.md)
+
+- The dashboard says “Good night” between 10 PM and 5 AM IST. It refreshes the greeting when the window regains focus.
+- Select an original Windows icon during setup for the app sidebar, browser tab and Windows shortcuts. Setup uses a local copy and keeps the previous icon if none is selected.
+- The Android companion and pairing protocol are unchanged.
+
 ## v0.6 — Windows dashboard and cash reminders
 
 [Windows installer](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.6/Saurabh-Stationery-Setup-0.6.exe) · [Upgrade guide](installation.md) · [All 200 tips](../desktop/Growth-tips.md)

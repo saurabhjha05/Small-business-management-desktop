@@ -5,7 +5,12 @@ ROOT=P(__file__).resolve().parent
 vendor=ROOT/'deps'
 sys.path[:0]=[str(vendor/s) for s in ('','win32','win32/lib','pywin32_system32','Pythonwin')]
 if (vendor/'pywin32_system32').exists():dll=os.add_dll_directory(str(vendor/'pywin32_system32'))
-DATA=P(os.environ.get('SHOP_DATA',ROOT/'Private'))
+STUDIO_ONLY = '--photos' in sys.argv
+PORT = 8747 if STUDIO_ONLY else 8741
+HOST = f'127.0.0.1:{PORT}'
+ORIGIN = 'http://' + HOST
+DATA = (P(os.environ.get('LOCALAPPDATA', ROOT)) / 'StationeryPhotoStudio'
+        if STUDIO_ONLY else P(os.environ.get('SHOP_DATA',ROOT/'Private')))
 DATA.mkdir(exist_ok=True)
 from datetime import timezone,timedelta
 def now():return dt.datetime.now(timezone(timedelta(hours=5,minutes=30)))
@@ -71,7 +76,7 @@ def business(op,d,phone):
   elif op=='state':
    start=dt.date.fromisoformat(d.get('start',day)).isoformat();end=dt.date.fromisoformat(d.get('end',day)).isoformat()
    rec=rows(c,"select * from ledger where void=0 and substr(stamp,1,10) between ? and ? order by rowid desc",(start,end))
-   return dict(day=day,items=rec,rates=rates|json.loads(config(c,'rates','{}')),reminders=rows(c,'select * from reminders where done=0 order by due'),alerts=rows(c,"select * from alerts where status='Pending' order by stamp desc"),closing=rows(c,'select * from closing order by day desc limit 31'),linked=bool(config(c,'token')),key=bool(key_value()),network=network)
+   return dict(day=day,studioOnly=STUDIO_ONLY,items=rec,rates=rates|json.loads(config(c,'rates','{}')),reminders=rows(c,'select * from reminders where done=0 order by due'),alerts=rows(c,"select * from alerts where status='Pending' order by stamp desc"),closing=rows(c,'select * from closing order by day desc limit 31'),linked=bool(config(c,'token')),network=network)
   elif op=='pair':
    if not network:raise ValueError('Start phone support first')
    global code
@@ -85,12 +90,6 @@ def business(op,d,phone):
   else:raise ValueError('Unknown action')
  if op=='close':backup()
  return {'ok':True}
-def key_value():
- f=DATA/'clear.key'
- if os.environ.get('CLEARBACKDROP_API_KEY'):return os.environ['CLEARBACKDROP_API_KEY']
- if not f.exists():return ''
- import win32crypt
- return win32crypt.CryptUnprotectData(f.read_bytes(),None,None,None,0)[1].decode()
 def b64(x):return base64.b64encode(x).decode()
 def export():
  import openpyxl
@@ -107,19 +106,11 @@ network='';code=('',0);pdfLock=threading.Lock()
 def local(op,d):
  if op=='export':return export()
  if op=='backup':backup();return {'folder':str(DATA/'Backups')}
- if op=='key':
-  import win32crypt
-  (DATA/'clear.key').write_bytes(win32crypt.CryptProtectData(d['key'].strip().encode(),'Clear Backdrop',None,None,None,0));return {}
- if op=='remove':
-  if not key_value():raise ValueError('Enter your Clear Backdrop key in Settings.')
-  sep=secrets.token_hex(16)
-  content=(f'--{sep}\r\nContent-Disposition: form-data; name="image"; filename="photo.jpg"\r\nContent-Type: image/jpeg\r\n\r\n').encode()+base64.b64decode(d['image'])+f'\r\n--{sep}--\r\n'.encode()
-  req=urllib.request.Request('https://clearbackdrop.com/api/v1/remove-background',content,{'X-API-Key':key_value(),'Content-Type':'multipart/form-data; boundary='+sep})
-  try:
-   with urllib.request.urlopen(req,timeout=45) as r:png=r.read(16000000)
-  except OSError as e:raise ValueError('Clear Backdrop unavailable. Check key, credit and connection. '+str(e))
-  if not png.startswith(b'\x89PNG'):raise ValueError('No PNG returned. Check Clear Backdrop account.')
-  return {'image':b64(png)}
+ if STUDIO_ONLY and op not in ('state','sheet','printers','key','checkKey','photoKeys','remove'):
+  raise ValueError('Open the main shop application for business records.')
+ if op in ('key','checkKey','photoKeys','remove'):
+  import portrait
+  return portrait.run(DATA,op,d)
  if op in ('inspect','print','merge','sheet','printers','preview'):
   import studio
   with pdfLock:return studio.run(op,d)
@@ -131,7 +122,7 @@ class Handler(BaseHTTPRequestHandler):
  def log_message(self,*a):pass
  def send(self,data,mime='application/json',status=200):
   self.send_response(status);self.send_header('Content-Type',mime);self.send_header('Cache-Control','no-store');self.send_header('X-Frame-Options','DENY');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
- def valid(self):return self.headers.get('Host')=='127.0.0.1:8741'
+ def valid(self):return self.headers.get('Host')==HOST
  def do_GET(self):
   if self.server.phone or not self.valid():return self.send_error(403)
   f=self.path.split('?')[0].strip('/') or 'index.html'
@@ -145,7 +136,7 @@ class Handler(BaseHTTPRequestHandler):
     if op!='connect':
      with db() as c:t=config(c,'token')
      if not t or not secrets.compare_digest(t,self.headers.get('X-Shop','')):return self.send(b'{"error":"Pair phone again"}',status=401)
-   elif not self.valid() or self.headers.get('X-Shop')!='local' or self.headers.get('Origin','http://127.0.0.1:8741')!='http://127.0.0.1:8741':return self.send_error(403)
+   elif not self.valid() or self.headers.get('X-Shop')!='local' or self.headers.get('Origin',ORIGIN)!=ORIGIN:return self.send_error(403)
    if not 0<=n<=95000000:raise ValueError('Please split this large batch.')
    d=json.loads(self.rfile.read(n));result=business(op,d,True) if phone else local(op,d)
    self.send(json.dumps(result).encode())
@@ -169,12 +160,12 @@ def start_phone():
  threading.Thread(target=s.serve_forever,daemon=True).start();network=addr
  (DATA/'enable-phone').touch()
 if __name__=='__main__':
- try:s=ThreadingHTTPServer(('127.0.0.1',8741),Handler)
- except OSError:webbrowser.open('http://127.0.0.1:8741');sys.exit()
+ try:s=ThreadingHTTPServer(('127.0.0.1',PORT),Handler)
+ except OSError:webbrowser.open(ORIGIN);sys.exit()
  s.phone=False;backup()
- if (DATA/'enable-phone').exists():
+ if not STUDIO_ONLY and (DATA/'enable-phone').exists():
   try:start_phone()
   except Exception as e:print(e)
- print('Saurabh Stationery | http://127.0.0.1:8741 | Keep this window open during business hours.')
- if not os.environ.get('SHOP_TEST'):webbrowser.open('http://127.0.0.1:8741')
+ print('Saurabh Stationery |', ORIGIN, '| Keep this window open while working.')
+ if not os.environ.get('SHOP_TEST'):webbrowser.open(ORIGIN)
  s.serve_forever()

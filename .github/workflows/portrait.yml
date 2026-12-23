@@ -1,0 +1,38 @@
+name: Windows portrait studio
+on:
+  push:
+    branches: [desktop-portrait-fix]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build portable desktop
+        run: |
+          python -m pip install Pillow
+          python pack.py
+      - name: Test offline AI, provider contracts and Windows key storage
+        run: |
+          Invoke-WebRequest https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/astronaut.png -OutFile astronaut.png
+          $env:TEST_PORTRAIT = (Resolve-Path astronaut.png).Path
+          $env:SHOP_DATA = "$env:RUNNER_TEMP\StudioTest"
+          Set-Location dist
+          .\runtime\python.exe -c "import shop, studio, win32print, win32ui, docx, onnxruntime; import runpy; runpy.run_path('../test_portrait.py', run_name='__main__')"
+      - name: Check provider endpoint without credentials or images
+        continue-on-error: true
+        run: |
+          $spec = Invoke-RestMethod -Uri https://api.cutoutlabs.com/openapi.json -TimeoutSec 12
+          if (!$spec.paths.'/v1.0/removebg'.post -or !$spec.paths.'/v1.0/account'.get) { throw "API contract not confirmed" }
+          Write-Output 'Cutout Labs publishes the account and background removal endpoints.'

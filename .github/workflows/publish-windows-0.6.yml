@@ -1,0 +1,51 @@
+name: Publish Saurabh Stationery 0.6 for Windows
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-windows-0.6.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    if: github.event.before == '26f50907d3debc8958b99f675e82214616830d27'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Saurabh-Stationery-Windows-0.6
+          run-id: '51431361726'
+          github-token: ${{ github.token }}
+          path: package
+      - name: Verify Windows build and publish installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd package
+          file=Saurabh-Stationery-Setup-0.6.exe
+          test "$(gh api "repos/$GH_REPO/actions/runs/51431361726" --jq '.conclusion + ":" + .head_sha')" = "success:21d0101f8579ce050f6ba7be917949e6b22c9f21"
+          echo "efe04cc426cca3d2204680a865548472355fd52e051a0a612eab2a8c7ffff262  $file" | sha256sum --check
+          sha256sum "$file" > "$file.sha256"
+          cat > notes.md <<'NOTES'
+          ## Windows 10/11 x64
+
+          Download **Saurabh-Stationery-Setup-0.6.exe** below. This is the complete shop application. Android stays on v0.4.
+
+          **Cash reminders** start six hours after first launch. Use Reminders to see the next check or pause. The shop service must be running to show a Windows prompt.
+
+          **Stationery** replaces BSES in Quick Actions. BSES remains in Quick Billing. The clock and greeting use IST. The notebook and pencil icon matches Android.
+
+          **How to grow my business** gives one of 200 offline ideas for Uttam Nagar and lets you set follow-up reminders. Your shop data stays on your PC.
+
+          **Android 0.4** remains compatible. The phone disconnects briefly during the desktop restart and can reconnect using the saved pairing on the same network.
+
+          ## Updating
+
+          Back up your existing records and stop the old background service from the Start menu before installing. Disable any older automatic startup. Open the new 0.6 shortcut under your usual Windows login. Check the ledger before entering new sales. Portable Private folders require a separate transfer.
+
+          Tested with isolated Windows records and the Android 0.4 HTTPS protocol on loopback. A physical phone, a physical printer and a live photo API key were not used. The installer is unsigned.
+          NOTES
+          gh release create v0.6 "$file" "$file.sha256" --target "$GITHUB_SHA" --title "Saurabh Stationery 0.6 for Windows" --notes-file notes.md

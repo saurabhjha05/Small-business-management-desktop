@@ -1,5 +1,14 @@
 # Release history
 
+## v0.6 — Windows dashboard and cash reminders
+
+[Windows installer](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.6/Saurabh-Stationery-Setup-0.6.exe) · [Upgrade guide](installation.md) · [All 200 tips](../desktop/Growth-tips.md)
+
+- Six-hour cash check with snooze, pause and direct cash billing.
+- Local IST clock and greeting, Stationery shortcut and notebook-and-pencil logo.
+- Offline business tips for Uttam Nagar replace Ask MEENA on desktop. Turn any tip into a reminder.
+- The Android v0.4 pairing interface is unchanged. Keep your existing app.
+
 ## v0.5 — Windows desktop
 
 [Download the Windows installer](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.5/Saurabh-Stationery-Setup-0.5.exe). See the [upgrade guide](installation.md) before switching versions.

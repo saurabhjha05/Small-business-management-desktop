@@ -2,16 +2,22 @@
 
 The existing builds were designed for Windows 10/11 x64. The target shop uses a basic processor, 4 GB RAM and a hard disk; performance on that exact machine still requires verification. Android companion support starts at Android 8.0 (API 26).
 
-## Windows v0.5
+## Windows v0.6
 
 1. In the old Windows app, select **Settings → Back up now**. Finish any pending jobs. Use its Start menu shortcut to stop the old service. Disable the old sign-in startup entry if enabled.
-2. Download the [Windows x64 installer](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.5/Saurabh-Stationery-Setup-0.5.exe) and run it under the same Windows login. Choose your preferred shortcuts. The installer includes Python, the offline model and the desktop modules.
-3. Start **Saurabh Stationery 0.5**. Confirm your rates and transactions before entering new sales. For testing, use **Practice 0.5** instead.
+2. Download the [Windows x64 installer](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.6/Saurabh-Stationery-Setup-0.6.exe) and run it under the same Windows login. Choose your preferred shortcuts. The installer includes Python, the offline model and the desktop modules.
+3. Start **Saurabh Stationery 0.6**. Confirm your rates and transactions before entering new sales. For testing, use **Practice 0.6** instead.
 4. Use **Passport Photos → Offline** or **Online**. The first business launch attempts to import the encrypted Cutout Labs key from the separate photo editor if there is no existing key. Use **Settings → Online background removal** to check or replace it.
 
-The installed app uses the existing per-user Data and Practice folders described below. It creates a separate before-0.5.db snapshot in Backups when it detects an existing shop.db. A portable Private database is not automatically imported. If the ledger appears empty unexpectedly, stop and check the original data location before entering new sales.
+The installed app uses the existing per-user Data and Practice folders described below. It creates a separate before-0.6.db snapshot in Backups when it detects an existing shop.db. A portable Private database is not automatically imported. If the ledger appears empty unexpectedly, stop and check the original data location before entering new sales.
 
-The Start menu has separate stop shortcuts for the business and practice services. Closing a browser window leaves the service running. To revert, stop the 0.5 service before opening the old app. Do not run two versions against the same shop at once.
+The Start menu has separate stop shortcuts for the business and practice services. Closing a browser window leaves the service running. To revert, stop the 0.6 service before opening the old app. Do not run two versions against the same shop at once.
+
+## Dashboard and phone
+
+The main cash reminder works while the shop service is running. Use the **Reminders** page to pause or resume. When you close the browser, the shop service can still show a Windows reminder. Stopping the service or switching off the PC pauses delivery. A missed check is shown once on the next launch.
+
+Android v0.4 needs no update for this dashboard. Existing phone pairing uses the stored Windows data, certificate and token. The phone may briefly show the shop as unavailable while the service restarts. If the PC has moved to another address or the saved connection has been reset, open Settings and pair again.
 
 ## Windows v0.3
 

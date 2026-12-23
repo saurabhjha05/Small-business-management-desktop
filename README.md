@@ -13,11 +13,25 @@ Small retail shops need dependable tools for everyday work. This project brings 
 
 The application is designed around low-cost operation, large readable controls and minimal typing. Most core workflows do not depend on a cloud server or a recurring software subscription.
 
+## Windows photo update
+
+The [Windows build](https://github.com/saurabhjha05/Small-business-management-desktop/actions/workflows/portrait.yml?query=branch%3Adesktop-portrait-fix) tests the photo editor in the main desktop app and in a separate photo-only mode. Sign in to GitHub and open a successful run to download the **Saurabh-Stationery-Photo-Studio-Windows-x64** artifact. Extract the entire ZIP before running **Start-Photos.cmd**. This opens the same editor on port 8747 with separate settings under `%LOCALAPPDATA%\StationeryPhotoStudio`. Existing installations and shop records are unchanged. See [photo instructions](desktop/Photos.txt).
+
+By default, the app keeps the whole photo inside the print border, including after rotation. Switching print sizes or selecting **Fit photo** resets framing. Manually zoom or pan for a tighter composition. Check the preview before printing. **Include** restores original pixels, **Erase** removes unwanted background and **Undo** reverses up to five strokes.
+
+Offline portrait detail uses two MODNet passes on the CPU. Fast mode uses one. Online processing requires an explicit selection and confirmation. [Cutout Labs](https://www.cutoutlabs.com/docs) and [Clear Backdrop](https://clearbackdrop.com/api) have separate keys in Settings. Cutout Labs supports a key check without a photo. Review its [privacy notice](https://www.cutoutlabs.com/privacy) before uploading identifiable photos.
+
 ## Source code
 
-[Download the source ZIP](https://github.com/saurabhjha05/Small-business-management-desktop/raw/main/Shop-source.zip) or browse the [Windows desktop](desktop/) and [Android companion](android/app/src/main/) files. The ZIP contains the same 11 source files as this snapshot.
+Use the [desktop source on this branch](desktop/) for the portrait update. The historical Shop-source.zip predates these changes. On Windows x64 with Python 3.12 and a fresh virtual environment, run the following commands from the desktop directory.
 
-The desktop entry point is [shop.py](desktop/shop.py). Keep [studio.py](desktop/studio.py) and the [web interface](desktop/web/) alongside it. The app creates a local `Private` directory for shop data by default.
+```powershell
+python -m pip install -r requirements.txt
+python portrait.py
+python shop.py --photos
+```
+
+The setup command downloads the pinned MODNet weights and verifies their SHA-256 digest. Offline removal requires no downloads after setup. To run the complete source app on port 8741, stop any other instance on that port and run `python shop.py`. It defaults to a separate `Private` directory in the source folder. Keep existing business records separate from development copies.
 
 The [Android manifest](android/app/src/main/AndroidManifest.xml) declares version 0.1. The snapshot excludes Gradle build files, installer sources, model weights, and bundled dependencies. It has not been verified against the v0.2 or v0.3 builds. The feature descriptions below cover the wider pilot project.
 

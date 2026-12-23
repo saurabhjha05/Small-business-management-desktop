@@ -1,7 +1,7 @@
-name: Build Saurabh Stationery 0.5
+name: Build Saurabh Stationery 0.6
 on:
   push:
-    branches: [desktop-v0.5]
+    branches: [desktop-v0.6]
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
           & $compiler setup.iss
           if ($LASTEXITCODE) { throw 'Setup compilation failed' }
           $target = "$env:RUNNER_TEMP\Installed Shop"
-          $setup = Start-Process -FilePath .\output\Saurabh-Stationery-Setup-0.5.exe -WindowStyle Hidden -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$target`"" -PassThru -Wait
+          $setup = Start-Process -FilePath .\output\Saurabh-Stationery-Setup-0.6.exe -WindowStyle Hidden -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$target`"" -PassThru -Wait
           if ($setup.ExitCode) { throw "Install failed with $($setup.ExitCode)" }
           "TEST_APP=$target" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Test offline AI, provider contracts and Windows key storage
@@ -42,6 +42,11 @@ jobs:
           Copy-Item -LiteralPath test_portrait.py -Destination "$env:RUNNER_TEMP\test_portrait.py"
           Set-Location $env:TEST_APP
           .\runtime\python.exe -c "import shop, studio, win32print, win32ui, docx, onnxruntime; import runpy; runpy.run_path('../test_portrait.py', run_name='__main__')"
+      - name: Test reminder timing, tip rotation and the existing Android protocol
+        run: |
+          Copy-Item -LiteralPath test_counter.py -Destination "$env:RUNNER_TEMP\test_counter.py"
+          Set-Location $env:TEST_APP
+          .\runtime\python.exe -c "import runpy; runpy.run_path('../test_counter.py',run_name='__main__')"
       - name: Check provider endpoint without credentials or images
         continue-on-error: true
         run: |
@@ -54,13 +59,13 @@ jobs:
       - name: Verify and hash the installer
         run: |
           Set-Location output
-          $file = "Saurabh-Stationery-Setup-0.5.exe"
+          $file = "Saurabh-Stationery-Setup-0.6.exe"
           $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLower()
           "$hash  $file" | Set-Content -Encoding ascii "$file.sha256"
           Write-Output "$file $hash"
       - uses: actions/upload-artifact@v4
         with:
-          name: Saurabh-Stationery-Windows-0.5
-          path: desktop/output/Saurabh-Stationery-Setup-0.5.exe*
+          name: Saurabh-Stationery-Windows-0.6
+          path: desktop/output/Saurabh-Stationery-Setup-0.6.exe*
           if-no-files-found: error
           compression-level: 0

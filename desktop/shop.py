@@ -1,5 +1,6 @@
 import os,sys,pathlib,threading,sqlite3,json,datetime as dt,base64,io,ssl,secrets,socket,webbrowser,time,ipaddress,urllib.request,urllib.error,hashlib,traceback
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+import counter
 P=pathlib.Path
 ROOT=P(__file__).resolve().parent
 vendor=ROOT/'deps'
@@ -22,8 +23,8 @@ def today():return now().date().isoformat()
 def db():return sqlite3.connect(DATA/'shop.db',timeout=10)
 rates={'B&W print':2,'B&W bulk':1,'Bulk above (pages)':100,'B&W duplex':3,'Colour print':10,'Colour bulk':7,'Colour special':5,'Suggest bulk above':30,'B&W photocopy':1,'Colour photocopy':10,'Binding small':30,'Binding large':40,'Small up to (pages)':50,'A4 lamination':20,'4 photos':30,'8 photos':50,'BSES per ₹1,000':10}
 def prepare_upgrade():
- # Take a consistent, separate snapshot before the first v0.5 launch.
- snapshot=DATA/'Backups'/'before-0.5.db'
+ # Take a consistent, separate snapshot before the first v0.6 launch.
+ snapshot=DATA/'Backups'/'before-0.6.db'
  if (DATA/'shop.db').is_file() and not snapshot.exists():
   snapshot.parent.mkdir(exist_ok=True)
   tmp=snapshot.with_suffix('.tmp-'+secrets.token_hex(6))
@@ -81,13 +82,16 @@ def business(op,d,phone):
  day=today()
  with db() as c:
   c.execute('begin immediate')
-  if op=='entry':entry(c,d)
+  if op=='entry':
+   entry(c,d)
+   if not phone and not PRACTICE and d.get('cashSlot') and d.get('method')=='Cash' and d.get('kind')=='Sale':
+    counter.cash(c,now(),'done',d['cashSlot'])
   elif op=='alert':
    if d['provider'] not in ['Paytm','Google Pay']:raise ValueError('Unknown source')
    stamp=dt.datetime.fromtimestamp(int(d['time'])/1000,now().tzinfo).isoformat(timespec='seconds')
    c.execute('insert or ignore into alerts(id,stamp,provider,amount) values(?,?,?,?)',(d['id'][:100],stamp,d['provider'],money(d['amount'])))
   elif op=='rates':put(c,'rates',json.dumps({k:money(d[k])/100 for k in rates}))
-  elif op=='addReminder':c.execute('insert into reminders(due,title) values(?,?)',(dt.date.fromisoformat(d['due']).isoformat(),d['title'][:150]))
+  elif op=='addReminder':c.execute('insert into reminders(due,title) values(?,?)',(dt.date.fromisoformat(d['due']).isoformat(),d['title'][:300]))
   elif op=='done':c.execute('update reminders set done=1 where id=?',(d['id'],))
   elif op=='dismiss':c.execute("update alerts set status='Dismissed' where id=?",(d['id'],))
   elif op=='match':match(c,d['alert'],d['id'])
@@ -130,7 +134,39 @@ def export():
    for col in sh.columns:sh.column_dimensions[col[0].column_letter].width=28
  buf=io.BytesIO();w.save(buf);return {'file':b64(buf.getvalue())}
 network='';code=('',0);pdfLock=threading.Lock()
+def counter_action(op, d):
+ with db() as c:
+  c.execute('begin immediate')
+  if op=='growthTip':return counter.next_tip(c,now())
+  if PRACTICE or STUDIO_ONLY:return {'enabled':False}
+  return counter.cash(c,now(),d.get('action',''),d.get('expected'))
+
+def show_cash_notice():
+ import ctypes
+ result=ctypes.windll.user32.MessageBoxW(None,
+  'Have you entered your cash sales? Open Saurabh Stationery to check the ledger and enter any missing sales?',
+  'Saurabh Stationery | Cash reminder',0x10000 | 0x40 | 0x4)
+ if result==6:webbrowser.open(ORIGIN)
+
+def watch_cash(stop):
+ notice=None
+ while not stop.wait(15):
+  try:
+   with db() as c:
+    c.execute('begin immediate')
+    check=counter.cash(c,now(),notify=True)
+   if check.get('announce') and time.monotonic()-last_focus>30 and not (notice and notice.is_alive()):
+    notice=threading.Thread(target=show_cash_notice,daemon=True)
+    notice.start()
+  except sqlite3.Error:
+   continue
+
+last_focus=-100
 def local(op,d):
+ global last_focus
+ if op in ('cashCheck','growthTip') and not STUDIO_ONLY:
+  if op=='cashCheck' and d.get('focused'):last_focus=time.monotonic()
+  return counter_action(op,d)
  if op=='export':return export()
  if op=='backup':backup();return {'folder':str(DATA/'Backups')}
  if STUDIO_ONLY and op not in ('state','sheet','printers','key','checkKey','photoKeys','remove'):
@@ -155,8 +191,8 @@ class Handler(BaseHTTPRequestHandler):
   if self.server.phone or not self.valid():return self.send_error(403)
   f=self.path.split('?')[0].strip('/') or 'index.html'
   if f=='version':
-   return self.send(json.dumps(dict(version='0.5',installed=INSTALLED,practice=PRACTICE)).encode())
-  if f not in ('index.html','app.js','photos.js','style.css','icons.js','desk.svg'):return self.send_error(404)
+   return self.send(json.dumps(dict(version='0.6',installed=INSTALLED,practice=PRACTICE)).encode())
+  if f not in ('brand.svg','counter.js','index.html','app.js','photos.js','style.css','icons.js','desk.svg'):return self.send_error(404)
   self.send((ROOT/'web'/f).read_bytes(),{'.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.svg':'image/svg+xml'}[P(f).suffix])
  def do_POST(self):
   try:
@@ -196,12 +232,17 @@ def start_phone():
 def serve(s):
  s.phone=False
  backup()
+ stop=threading.Event()
+ if not PRACTICE and not STUDIO_ONLY:
+  counter_action('cashCheck',{})
+  if os.name=='nt' and not os.environ.get('SHOP_TEST'):
+   threading.Thread(target=watch_cash,args=(stop,),daemon=True).start()
  if not STUDIO_ONLY and not PRACTICE and (DATA/'enable-phone').exists():
   try:start_phone()
   except Exception as e:print(e)
  if not os.environ.get('SHOP_TEST') and '--quiet' not in sys.argv:webbrowser.open(ORIGIN)
  try:s.serve_forever()
- finally:s.server_close()
+ finally:stop.set();s.server_close()
 
 if __name__=='__main__':
  try:s=ThreadingHTTPServer(('127.0.0.1',PORT),Handler)

@@ -19,7 +19,7 @@ with zipfile.ZipFile("embed.zip") as bundle:
 subprocess.run([sys.executable, "-m", "pip", "install", "--only-binary=:all:",
                 "--no-compile", "-r", "requirements.txt", "-t", str(target / "deps")], check=True)
 shutil.copytree("web", target / "web")
-for file in ("shop.py", "portrait.py", "studio.py", "launcher.pyw", "requirements.txt", "Photos.txt"):
+for file in ("shop.py", "counter.py", "Growth-tips.md", "portrait.py", "studio.py", "launcher.pyw", "requirements.txt", "Photos.txt"):
     shutil.copy2(file, target)
 portrait.fetch_model()
 (target / "ai").mkdir()
@@ -31,13 +31,9 @@ import struct
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="msedge")
     page = browser.new_page(viewport={"width":256,"height":256})
-    page.add_script_tag(path="web/icons.js")
-    page.evaluate("""() => {
-        document.body.style.cssText="margin:0;display:grid;place-items:center;background:#205fd9;color:white;height:100vh"
-        document.body.innerHTML=icons['notebook-pen']
-        document.querySelector('svg').style.cssText="width:180px;height:180px"
-    }""")
-    png = page.screenshot()
+    page.set_content('<style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style>' +
+                     Path("web/brand.svg").read_text(encoding="utf-8"))
+    png = page.screenshot(omit_background=True)
     browser.close()
 header = struct.pack("<HHHBBBBHHII",0,1,1,0,0,0,0,1,32,len(png),22)
 (target / "shop.ico").write_bytes(header + png)

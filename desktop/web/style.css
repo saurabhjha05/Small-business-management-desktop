@@ -19,3 +19,21 @@
 #tools label{flex:1;min-width:94px}
 #frameHint.warning{font-weight:600;color:#ae3043}
 #sheet img{display:block}
+
+#istClock{font-variant-numeric:tabular-nums;color:#174995;white-space:nowrap}
+#cashAlert{padding:17px 3.1%;background:#fff3d5;color:#573909;border-bottom:1px solid #efcf88}
+#cashAlert p{font-size:14px;margin-top:4px}
+#cashAlert .plain{color:#67430d}
+.growthIdea{border-radius:14px;background:#edf5ff;padding:20px}
+.growthIdea small{color:#20549b;font-weight:600}
+.growthIdea h2{margin:12px 0 8px}
+#ideaText{font-size:19px;line-height:1.55}
+.tipContext{font-size:14px;color:#39577c;border-top:1px solid #cbdcf2;padding-top:12px;margin-top:14px}
+.brand img{flex:none}
+.hero .inline{max-width:65%}
+.hero .growButton{color:#174995}
+#cashPanel:empty{display:none}
+@media(max-width:1160px){.hero{background-size:32% auto}.hero .inline{max-width:73%}.hero button{font-size:14px;padding:10px}}
+@media(max-width:760px){.hero .inline{max-width:none}}
+@media(max-width:530px){header .avatar{display:none}header .row{gap:6px}#istClock{font-size:13px}header h2{font-size:16px}}
+@media print{#cashAlert{display:none}}

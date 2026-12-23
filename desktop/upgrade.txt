@@ -1,10 +1,10 @@
-Upgrading from Saurabh Stationery 0.3?
+Upgrading to Saurabh Stationery 0.6
 
 1. In the old app, choose Settings > Back up now.
-2. Use the old Start menu shortcut to stop its background service. Closing the window alone may leave it running.
-3. If the earlier version starts at sign-in, disable that old startup entry before enabling startup here.
-4. After installation, use the Saurabh Stationery 0.5 shortcut. Check your existing transactions before recording new sales.
+2. Stop the old shop and practice services using their Start menu shortcuts before installation. Closing a browser window alone leaves the service running.
+3. If the earlier version starts at sign-in, turn off its startup entry before enabling startup here.
+4. Use the new Saurabh Stationery 0.6 shortcut under your usual Windows login. Check the ledger and phone connection before entering new sales.
 
-The installed app uses the current Windows user's Saurabh Stationery Data and Practice folders. Portable copies that used a separate Private folder need a separate data transfer. Never overwrite an existing shop database.
+Installed versions share the Data and Practice folders under the user's local Saurabh Stationery folder. Portable copies with a Private folder need a separate transfer.
 
-Choose Passport Photos to use Offline or Online. The online option uses Cutout Labs.
+The first cash check is due six hours after starting the main shop. Use Reminders to see the time or pause checks. Android 0.4 can continue to use the existing pairing.

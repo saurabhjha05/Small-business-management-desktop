@@ -1,6 +1,14 @@
 # Release history
 
-This page records existing pilot builds. It does not represent published GitHub Release objects or uploaded assets yet.
+## v0.5 — Windows desktop
+
+[Download the Windows installer](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.5/Saurabh-Stationery-Setup-0.5.exe). See the [upgrade guide](installation.md) before switching versions.
+
+- Passport Photos now has two direct actions, Offline and Online. Offline runs MODNet locally. Online uses a saved Cutout Labs key and asks before sending the image.
+- The full image fits the frame by default. Include, Erase and Undo let the operator correct individual areas.
+- The installer includes billing, printing, reports and separate practice mode. It can reuse a saved photo-studio key under the same Windows login.
+- The Windows installer is unsigned. No live customer photos or production API credentials are used by the build tests.
+- This is a Windows release. The Android release remains v0.4.
 
 ## v0.3 — Desktop installer and MEENA companion
 

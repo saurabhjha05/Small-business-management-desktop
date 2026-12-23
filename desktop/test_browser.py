@@ -49,6 +49,8 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
             page.goto(base)
             if not standalone:
                 page.locator('aside button', has_text='Passport Photos').click()
+                # Launching a second shortcut must reuse the existing service.
+                subprocess.run(command+['launcher.pyw'],cwd=dist,env=env,check=True,timeout=10)
                 assert page.evaluate("R['8 photos']") == 79
                 assert (ledger.parent/'Backups'/'before-0.5.db').exists()
                 assert page.evaluate("api('photoKeys').then(k=>k.cutout)") == 'saved'
@@ -157,7 +159,12 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
         finally:
             if not standalone and server.poll() is None:
                 subprocess.run(command+['launcher.pyw','--stop'],cwd=dist,env=env,check=True,timeout=12)
-                server.wait(timeout=10)
+                try:
+                    assert server.wait(timeout=10)==0
+                finally:
+                    if server.poll() is None:
+                        server.terminate()
+                        server.wait()
             else:
                 server.terminate()
                 server.wait()
@@ -177,7 +184,12 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
         assert (ledger.parent.parent/'Practice'/'shop.db').is_file()
         page.close()
     finally:
-        practice.terminate()
-        practice.wait()
+        try:
+            subprocess.run(command+['launcher.pyw','--practice','--stop'],cwd=dist,env=env,check=True,timeout=12)
+            assert practice.wait(timeout=10)==0
+        finally:
+            if practice.poll() is None:
+                practice.terminate()
+                practice.wait()
     browser.close()
     print('Verified desktop upgrade, saved key import, billing and separate practice ledger.')

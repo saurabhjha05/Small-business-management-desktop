@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import http.client
 import json
 import os
+import socket
 import sys
 import webbrowser
 
@@ -42,18 +43,29 @@ def previous_service():
         client.close()
 
 
+class ShopServer(ThreadingHTTPServer):
+    # Windows allows two HTTPServer instances to bind the same port with SO_REUSEADDR.
+    allow_reuse_address = False
+    allow_reuse_port = False
+
+    def server_bind(self):
+        if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def start():
+    if '--stop' in sys.argv:
+        previous_service()
+        return
     # Claim the service port before shop initialization can touch an existing ledger.
     try:
-        server = ThreadingHTTPServer(('127.0.0.1', PORT), BaseHTTPRequestHandler)
+        server = ShopServer(('127.0.0.1', PORT), BaseHTTPRequestHandler)
     except OSError:
         if not previous_service():
             message("An earlier version or another program is using port " + str(PORT) +
                     ". Use the old Start menu shortcut to stop its background service, then reopen 0.5. "
                     "If it starts automatically, disable its old sign-in shortcut.")
-        return
-    if '--stop' in sys.argv:
-        server.server_close()
         return
     sys.argv.append('--installed')
     import shop

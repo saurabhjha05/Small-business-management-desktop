@@ -13,13 +13,15 @@ Small retail shops need dependable tools for everyday work. This project brings 
 
 The application is designed around low-cost operation, large readable controls and minimal typing. Most core workflows do not depend on a cloud server or a recurring software subscription.
 
-## Windows photo update
+## Windows 0.5
 
-The [Windows build](https://github.com/saurabhjha05/Small-business-management-desktop/actions/workflows/portrait.yml?query=branch%3Adesktop-portrait-fix) tests the photo editor in the main desktop app and in a separate photo-only mode. Sign in to GitHub and open a successful run to download the **Saurabh-Stationery-Photo-Studio-Windows-x64** artifact. Extract the entire ZIP before running **Start-Photos.cmd**. This opens the same editor on port 8747 with separate settings under `%LOCALAPPDATA%\StationeryPhotoStudio`. Existing installations and shop records are unchanged. See [photo instructions](desktop/Photos.txt).
+[Download Saurabh Stationery 0.5 for Windows x64](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.5/Saurabh-Stationery-Setup-0.5.exe). Back up and stop the previous service before upgrading. Use the new **Saurabh Stationery 0.5** shortcut. See the [upgrade guide](docs/installation.md).
+
+Open **Passport Photos**, choose a picture and click **Offline** for local processing or **Online** for [Cutout Labs](https://www.cutoutlabs.com/docs). Settings lets you save and check a key. Online asks for confirmation before uploading. Read the provider's [privacy notice](https://www.cutoutlabs.com/privacy) and get permission before submitting a portrait.
 
 By default, the app keeps the whole photo inside the print border, including after rotation. Switching print sizes or selecting **Fit photo** resets framing. Manually zoom or pan for a tighter composition. Check the preview before printing. **Include** restores original pixels, **Erase** removes unwanted background and **Undo** reverses up to five strokes.
 
-Offline portrait detail uses two MODNet passes on the CPU. Fast mode uses one. Online processing requires an explicit selection and confirmation. [Cutout Labs](https://www.cutoutlabs.com/docs) and [Clear Backdrop](https://clearbackdrop.com/api) have separate keys in Settings. Cutout Labs supports a key check without a photo. Review its [privacy notice](https://www.cutoutlabs.com/privacy) before uploading identifiable photos.
+Offline processing uses two MODNet passes on the CPU and never switches to an online provider.
 
 ## Source code
 
@@ -28,19 +30,19 @@ Use the [desktop source on this branch](desktop/) for the portrait update. The h
 ```powershell
 python -m pip install -r requirements.txt
 python portrait.py
-python shop.py --photos
+python shop.py
 ```
 
 The setup command downloads the pinned MODNet weights and verifies their SHA-256 digest. Offline removal requires no downloads after setup. To run the complete source app on port 8741, stop any other instance on that port and run `python shop.py`. It defaults to a separate `Private` directory in the source folder. Keep existing business records separate from development copies.
 
-The [Android manifest](android/app/src/main/AndroidManifest.xml) declares version 0.1. The snapshot excludes Gradle build files, installer sources, model weights, and bundled dependencies. It has not been verified against the v0.2 or v0.3 builds. The feature descriptions below cover the wider pilot project.
+The [Android manifest](android/app/src/main/AndroidManifest.xml) declares version 0.1. The snapshot excludes Gradle build files, model weights, and bundled dependencies. It has not been verified against the v0.2 or v0.3 builds. The feature descriptions below cover the wider pilot project.
 
 ## Features
 
 | Module | Capabilities |
 | --- | --- |
 | Print centre | PDF queue, page ranges, copy counts, batch assembly, colour and duplex options, editable quotes and PDF preview |
-| Passport photo studio | Offline portrait segmentation, manual crop and colour adjustments, A4 layouts, Word and PDF export |
+| Passport photo studio | Offline MODNet and online Cutout Labs, framing and brush tools and colour adjustments, A4 layouts, Word and PDF export |
 | Sales and billing | Quick transactions, cash and UPI tracking, expenses, receipts and editable service prices |
 | Daily closing | Opening and closing cash, expected balance, discrepancy tracking and database backups |
 | Reports | Category-level sales trends, item quantities and Excel export |
@@ -73,7 +75,7 @@ flowchart TD
 
 ## Releases
 
-The release history documents the previously built versions. Binary assets have yet to be uploaded to GitHub.
+[Windows v0.5](https://github.com/saurabhjha05/Small-business-management-desktop/releases/tag/v0.5) includes the full shop application and the new photo editor.
 
 - **v0.2** — Portable Windows package, guided practice mode, offline portrait model and bounded print processing.
 - **v0.3** — Windows installer, custom application icon, per-user desktop and Start menu shortcuts, optional startup at sign-in, and separated business and practice databases.
@@ -83,7 +85,7 @@ See [release notes](docs/releases.md) for tested features, artifact names and re
 
 ## Installation and use
 
-When the assets are published, download the matching build from [Releases](https://github.com/saurabhjha05/Small-business-management-desktop/releases).
+Download the matching build from [Releases](https://github.com/saurabhjha05/Small-business-management-desktop/releases).
 
 - Windows v0.2: extract the entire portable ZIP, then run `Start.cmd` for the business ledger or `Preview.cmd` for practice.
 - Windows v0.3: run the installer, choose desktop shortcut and sign-in startup preferences, click **Install**, then **Open shop**.

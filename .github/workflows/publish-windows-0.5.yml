@@ -1,0 +1,47 @@
+name: Publish Saurabh Stationery 0.5 for Windows
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-windows-0.5.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    if: github.event.before == 'a7e154ce7ddf6026d78355b24bcf925d737143c9'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Saurabh-Stationery-Windows-0.5
+          run-id: '51425624128'
+          github-token: ${{ github.token }}
+          path: package
+      - name: Verify Windows build and publish installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd package
+          file=Saurabh-Stationery-Setup-0.5.exe
+          test "$(gh api "repos/$GH_REPO/actions/runs/51425624128" --jq '.conclusion + ":" + .head_sha')" = "success:1a13225211f82ba11c5e9f2756f77093cc0269c5"
+          echo "ea5d5b7caef095a470385b12b0dbe636db28062be2df611980ff7b4b5f114f1b  $file" | sha256sum --check
+          sha256sum "$file" > "$file.sha256"
+          cat > notes.md <<'NOTES'
+          ## Windows 10/11 x64
+
+          Download **Saurabh-Stationery-Setup-0.5.exe** below. This is the complete shop application. Android stays on v0.4.
+
+          In **Passport Photos**, select a photo and choose **Offline** for local MODNet processing or **Online** for Cutout Labs. No dropdown is needed. Online asks before sending the photo. Manage the key in Settings.
+
+          The editor fits the full photo by default. Include restores missed details, Erase removes unwanted areas and Undo reverses edits.
+
+          ## Updating
+
+          Back up your existing records and stop the old background service from the Start menu before installing. Disable any older automatic startup. Open the new 0.5 shortcut under your usual Windows login. Check the ledger before entering new sales. Portable Private folders require a separate transfer.
+
+          Tested on Windows with an isolated ledger, local AI, a simulated online response, photo billing, Word and PDF exports and separate practice data. Physical printers and live Cutout Labs credentials were not tested. This installer is unsigned.
+          NOTES
+          gh release create v0.5 "$file" "$file.sha256" --target "$GITHUB_SHA" --title "Saurabh Stationery 0.5 for Windows" --notes-file notes.md

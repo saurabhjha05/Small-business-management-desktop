@@ -1,7 +1,7 @@
-name: Windows portrait studio
+name: Build Saurabh Stationery 0.5
 on:
   push:
-    branches: [desktop-portrait-fix]
+    branches: [desktop-v0.5]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,16 +19,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Build portable desktop
+      - name: Build the full desktop and installer
         run: |
-          python -m pip install Pillow
+          python -m pip install Pillow playwright
           python pack.py
+          if ($LASTEXITCODE) { throw 'Packaging failed' }
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path -LiteralPath $compiler)) {
+            choco install innosetup --yes --no-progress
+          }
+          & $compiler setup.iss
+          if ($LASTEXITCODE) { throw 'Setup compilation failed' }
+          $target = "$env:RUNNER_TEMP\Installed Shop"
+          $setup = Start-Process -FilePath .\output\Saurabh-Stationery-Setup-0.5.exe -WindowStyle Hidden -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$target`"" -PassThru -Wait
+          if ($setup.ExitCode) { throw "Install failed with $($setup.ExitCode)" }
+          "TEST_APP=$target" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Test offline AI, provider contracts and Windows key storage
         run: |
           Invoke-WebRequest https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/astronaut.png -OutFile astronaut.png
           $env:TEST_PORTRAIT = (Resolve-Path astronaut.png).Path
           $env:SHOP_DATA = "$env:RUNNER_TEMP\StudioTest"
-          Set-Location dist
+          Copy-Item -LiteralPath test_portrait.py -Destination "$env:RUNNER_TEMP\test_portrait.py"
+          Set-Location $env:TEST_APP
           .\runtime\python.exe -c "import shop, studio, win32print, win32ui, docx, onnxruntime; import runpy; runpy.run_path('../test_portrait.py', run_name='__main__')"
       - name: Check provider endpoint without credentials or images
         continue-on-error: true
@@ -36,14 +48,19 @@ jobs:
           $spec = Invoke-RestMethod -Uri https://api.cutoutlabs.com/openapi.json -TimeoutSec 12
           if (!$spec.paths.'/v1.0/removebg'.post -or !$spec.paths.'/v1.0/account'.get) { throw "API contract not confirmed" }
           Write-Output 'Cutout Labs publishes the account and background removal endpoints.'
-      - name: Exercise both desktop modes with Microsoft Edge
+      - name: Exercise the installed main app, photo editor, practice and billing in Edge
         run: |
-          python -m pip install playwright
           python test_browser.py
+      - name: Verify and hash the installer
+        run: |
+          Set-Location output
+          $file = "Saurabh-Stationery-Setup-0.5.exe"
+          $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLower()
+          "$hash  $file" | Set-Content -Encoding ascii "$file.sha256"
+          Write-Output "$file $hash"
       - uses: actions/upload-artifact@v4
         with:
-          name: Saurabh-Stationery-Photo-Studio-Windows-x64
-          path: desktop/dist/
+          name: Saurabh-Stationery-Windows-0.5
+          path: desktop/output/Saurabh-Stationery-Setup-0.5.exe*
           if-no-files-found: error
-          include-hidden-files: true
-          retention-days: 90
+          compression-level: 0

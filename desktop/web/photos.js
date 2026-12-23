@@ -1,7 +1,7 @@
 // The original image and cutout share a single coordinate system, including edits.
 let original, subject, viewMatrix, stroke, photoVersion = 0
 let strokes = [], brush = '', busyPhoto = false, rememberedFrame = {}
-const providers = {detail:'Offline · Portrait detail',fast:'Offline · Fast',cutout:'Cutout Labs',clear:'Clear Backdrop'}
+const providers = {detail:'Offline',cutout:'Cutout Labs'}
 const adjustments = [
  ['Zoom (%)','zoom',100,40,320],['Brightness','bright',100,50,150],
  ['Horizontal','dx',0,-100,100],['Vertical','dy',0,-100,100],
@@ -10,27 +10,25 @@ const adjustments = [
 ]
 
 function keyPanel(){
- return `<section class="card stack"><h2>Background removal</h2>
- <small>Offline portrait AI needs no key. Each online provider uses its own key, protected by your Windows login.</small>
- ${['cutout','clear'].map(id=>`<div class="stack">
- <div class="between"><b>${providers[id]}</b><a target="_blank" rel="noopener noreferrer" href="${id==='cutout'?'https://www.cutoutlabs.com/account':'https://clearbackdrop.com/api'}">Get API key ↗</a></div>
- ${field('API key',id+'Secret','','password','autocomplete="off" spellcheck="false"')}
- <small role="status" id="${id}Status"></small>
- <div class="inline">${btn('Save key',`updateKey('${id}')`,'key-round','primary')}
- ${id==='cutout'?btn('Check key',`updateKey('cutout','check')`):''}
- ${btn('Forget',`updateKey('${id}','forget')`,'','plain')}</div>
- </div>`).join('<hr>')}
- <small>Check key tests the pasted or saved Cutout Labs key without uploading an image or using photo quota. Save it separately.</small></section>`
+ return `<section class="card stack">
+ <div class="between"><h2>Online background removal</h2>
+ <a target="_blank" rel="noopener noreferrer" href="https://www.cutoutlabs.com/account">Get a Cutout Labs key ↗</a></div>
+ ${field('Cutout Labs API key','cutoutSecret','','password','autocomplete="off" spellcheck="false"')}
+ <small role="status" id="cutoutStatus"></small>
+ <div class="inline">${btn('Save key','updateKey()','key-round','primary')}
+ ${btn('Check key',"updateKey('check')")}
+ ${btn('Forget',"updateKey('forget')",'','plain')}
+ ${btn('Back to photos','go(2)','image')}</div>
+ <small>Check key contacts Cutout Labs without sending a photo. Save key protects the key under this Windows login. Offline works without a key.</small></section>`
 }
 async function showKeys(){
- const states = await api('photoKeys')
- for (const id of ['cutout','clear']){
-  const el = $('#'+id+'Status')
-  if(el) el.textContent = states[id]==='environment'?'Managed by a Windows environment variable.':
-    states[id]?'Key stored on this PC. Paste a new one to replace it.':'No key saved.'
- }
+ const status=$('#cutoutStatus')
+ const {cutout}=await api('photoKeys')
+ if(status.isConnected)status.textContent=cutout==='environment'?'Managed by a Windows environment variable.':
+  cutout?'Key saved on this PC. Paste a new one to replace it.':'No key saved. Offline is available.'
 }
-async function updateKey(provider,action='save'){
+async function updateKey(action='save'){
+ const provider='cutout'
  const input=$('#'+provider+'Secret'), status=$('#'+provider+'Status')
  const key=input.value.trim()
  if(action==='save'&&!key){status.textContent='Paste a key to save.';return}
@@ -53,13 +51,17 @@ function photos(){
  <section class="card stack" id="portraitEditor">
  <div class="between"><h2>Passport photo</h2>${btn('API settings','go(7)','settings','plain')}</div>
  <input id="sourcePhoto" type="file" accept="image/*" onchange="photoLoad(this.files[0])">
- <div class="photoMethods">
- <label>Background removal<select id="provider" onchange="methodHint()">
- ${Object.entries(providers).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}
- </select></label>
- <button class="primary" id="removePhoto" onclick="removeBg()">${icon('wand-sparkles')}Remove background</button>
+ <div class="removeGroup">
+ <h3 id="removeLabel">Remove background</h3>
+ <div class="photoMethods" role="group" aria-labelledby="removeLabel">
+ <button type="button" class="primary" id="offlinePhoto" onclick="removeBg('detail')">
+ ${icon('wand-sparkles')}<span>Offline<small>On this PC · No internet</small></span></button>
+ <button type="button" id="onlinePhoto" onclick="removeBg('cutout')">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18a5 5 0 0 1-.8-9.94A7 7 0 0 1 18.8 10 4 4 0 0 1 18 18Z"/></svg>
+ <span>Online<small>Cutout Labs · Uses internet</small></span></button>
  </div>
  <small id="methodHint" role="status"></small>
+ </div>
  <div id="photoView"><canvas id="photo" aria-label="Portrait preview"></canvas></div>
  <small role="status" id="frameHint"></small>
  <div class="inline">
@@ -102,14 +104,10 @@ function photos(){
  draw()
 }
 
-function methodHint(){
- const method=val('provider')
- $('#methodHint').textContent={
-  detail:'Two local passes for hair and edges. No photo upload.',
-  fast:'One local pass for slower PCs. No photo upload.',
-  cutout:'Online · Uses your Cutout Labs key. Some requests may be retained for up to 7 days.',
-  clear:'Online · Uses your separate Clear Backdrop key.'
- }[method]
+function methodHint(message){
+ for(const button of document.querySelectorAll('.photoMethods button'))button.disabled=busyPhoto
+ const hint=$('#methodHint')
+ if(hint)hint.textContent=message||(busyPhoto?'Finishing the previous request…':original?'Choose Offline or Online.':'Choose a photo to begin.')
 }
 function photoCanvas(w,h){
  const canvas=document.createElement('canvas')
@@ -156,30 +154,37 @@ function fitPhoto(){
 function resetPhoto(){
  if(!original)return
  ++photoVersion
- subject=original;strokes=[];stroke=null
+ subject=original;strokes=[];stroke=null;methodHint()
  chooseBrush('')
  for(const input of $('#edit').querySelectorAll('input'))input.value=input.defaultValue
  draw()
 }
-async function removeBg(){
+async function removeBg(provider){
  if(!original)return toast('Choose a photo first.')
- if(busyPhoto)return toast('Please wait for the current request.')
- const provider=val('provider'),online=['cutout','clear'].includes(provider)
- const ticket=photoVersion,button=$('#removePhoto'),hint=$('#methodHint')
+ if(busyPhoto)return
+ const ticket=photoVersion,online=provider==='cutout',hint=$('#methodHint')
+ const currentPhoto=()=>ticket===photoVersion&&hint.isConnected
  if(strokes.length&&!confirm('Replace manual brush edits with a new cutout from the original?'))return
- busyPhoto=true;button.disabled=true
+ busyPhoto=true
+ methodHint(online?'Checking for a saved key…':'Removing background on this PC…')
  try{
   if(online){
    const keys=await api('photoKeys')
-   if(ticket!==photoVersion||!button.isConnected||provider!==val('provider'))return
-   if(!keys[provider])throw Error('Add your '+providers[provider]+' key in API settings.')
-   const note=provider==='cutout'?' Some requests may be kept for up to 7 days.':''
-   if(!confirm('Upload this photo to '+providers[provider]+' for background removal? This uses your quota.'+note+' Continue only with permission.'))return
+   if(!currentPhoto())return
+   if(!keys.cutout){
+    hint.textContent='Add a Cutout Labs key in API settings or choose Offline.'
+    if(confirm('No Cutout Labs key saved. Open API settings? Your photo will stay here.'))go(7)
+    return
+   }
+   if(!confirm('Upload this photo to Cutout Labs? This uses your quota. Some requests may be kept for up to 7 days. Continue only with permission.')){
+    hint.textContent='Upload cancelled. Your photo is unchanged.'
+    return
+   }
+   hint.textContent='Removing background with Cutout Labs…'
   }
-  hint.textContent=online?'Waiting for '+providers[provider]+'…':'Processing on this PC…'
   const {mask}=await api('remove',{provider,consent:online,image:original.toDataURL('image/png').split(',')[1]})
   const matte=await img('data:image/png;base64,'+mask)
-  if(ticket!==photoVersion||!button.isConnected||provider!==val('provider'))return
+  if(!currentPhoto())return
   const {width:w,height:h}=original
   if(matte.width!==w||matte.height!==h)throw Error('Frame mismatch. Original preserved.')
   const canvas=photoCanvas(w,h),ctx=canvas.getContext('2d',{willReadFrequently:true})
@@ -193,10 +198,11 @@ async function removeBg(){
   subject=canvas;strokes=[];stroke=null;chooseBrush('')
   fitPhoto()
   hint.textContent='Background removed · '+providers[provider]+'. Check the hairline before printing.'
- }catch(e){if(ticket===photoVersion&&button.isConnected)hint.textContent=e.message}
- finally{
-  busyPhoto=false;button.disabled=false
-  if(button.isConnected&&(ticket!==photoVersion||provider!==val('provider')))methodHint()
+ }catch(e){
+  if(currentPhoto())hint.textContent=e.message+(online?' You can use Offline.':'')
+ }finally{
+  busyPhoto=false
+  methodHint(currentPhoto()?hint.textContent:'')
  }
 }
 

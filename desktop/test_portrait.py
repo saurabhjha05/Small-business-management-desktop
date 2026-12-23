@@ -28,7 +28,7 @@ class TestStudio(unittest.TestCase):
         self.output.putpixel((0, 0), (0, 0, 0, 0))
 
     def test_cloud(self):
-        for name, field in (("cutout", "image_file"), ("clear", "image")):
+        for name, field in (("cutout", "image_file"),):
             with patch.object(portrait, "get_key", return_value="mock"), patch.object(
                     portrait.urllib.request, "build_opener") as opener:
                 reply = opener.return_value.open.return_value.__enter__.return_value
@@ -77,9 +77,9 @@ class TestStudio(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt", "Windows credential storage")
     def test_windows_keys(self):
-        for provider in ("clear", "cutout"):
+        for provider in ("cutout",):
             portrait.save_key(self.root, provider, "  example-" + provider + "  ")
-        for provider in ("clear", "cutout"):
+        for provider in ("cutout",):
             self.assertEqual(portrait.get_key(self.root, provider), "example-" + provider)
             self.assertNotIn(b"example-", (self.root / portrait.PROVIDERS[provider][1]).read_bytes())
             portrait.save_key(self.root, provider, "", True)
@@ -88,7 +88,7 @@ class TestStudio(unittest.TestCase):
     def test_real_portrait(self):
         # Public domain NASA portrait from scikit-image. The crown is at about y=15.
         photo = Image.open(os.environ["TEST_PORTRAIT"]).convert("RGB")
-        for top, mode in ((0, "fast"), (12, "detail")):
+        for top, mode in ((0, "detail"), (12, "detail")):
             src = photo.crop((94, top, 360, 404))
             with patch.object(portrait, "request", side_effect=AssertionError("unexpected upload")):
                 result = portrait.run(self.root, "remove", dict(

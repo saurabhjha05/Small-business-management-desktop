@@ -1,5 +1,7 @@
 """Exercise the packaged Windows server with a real browser and public test fixture."""
 import os
+import json
+import sqlite3
 import subprocess
 import tempfile
 import time
@@ -10,17 +12,26 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright, expect
 
-dist = Path('dist').resolve()
+dist = Path(os.environ['TEST_APP']).resolve()
 with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
     folder = Path(path)
     photo = folder / 'portrait.png'
     Image.open('astronaut.png').crop((94, 12, 360, 404)).save(photo)
     browser = playwright.chromium.launch(channel='msedge', headless=True)
+    ledger = folder/'Saurabh Stationery'/'Data'/'shop.db'
+    ledger.parent.mkdir(parents=True)
+    with sqlite3.connect(ledger) as old:
+        old.execute("CREATE TABLE config(k TEXT PRIMARY KEY,v TEXT)")
+        old.execute("INSERT INTO config VALUES('rates',?)", (json.dumps({'8 photos': 79}),))
+        old.execute("CREATE TABLE ledger(id TEXT PRIMARY KEY,stamp TEXT,kind TEXT,category TEXT,description TEXT,qty INT,amount INT,method TEXT,principal INT,void INT DEFAULT 0)")
+        old.execute("INSERT INTO ledger VALUES('legacy','2026-01-01','Sale','Other','sample',1,1500,'Cash',0,0)")
+    old.close()
     for standalone in (True, False):
         base = 'http://127.0.0.1:' + ('8747' if standalone else '8741')
-        server = subprocess.Popen(
-            [str(dist/'runtime'/'python.exe'), '-u', 'shop.py'] + (['--photos'] if standalone else []),
-            cwd=dist, env=dict(os.environ, SHOP_TEST='1', LOCALAPPDATA=path, SHOP_DATA=str(folder/'Private')))
+        env = dict(os.environ, SHOP_TEST='1', LOCALAPPDATA=path)
+        command = [str(dist/'runtime'/'python.exe'), '-u']
+        server = subprocess.Popen(command + (['shop.py','--photos'] if standalone else ['launcher.pyw']),
+                                  cwd=dist, env=env)
         try:
             for attempt in range(30):
                 if server.poll() is not None:
@@ -38,9 +49,24 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
             page.goto(base)
             if not standalone:
                 page.locator('aside button', has_text='Passport Photos').click()
+                assert page.evaluate("R['8 photos']") == 79
+                assert (ledger.parent/'Backups'/'before-0.5.db').exists()
+                assert page.evaluate("api('photoKeys').then(k=>k.cutout)") == 'saved'
+                expect(page.locator('.brand')).to_contain_text('v0.5')
             page.locator('#sourcePhoto').set_input_files(photo)
             expect(page.locator('#frameHint')).to_contain_text('Full photo')
-            page.click('#removePhoto')
+            expect(page.locator('.photoMethods button')).to_have_count(2)
+            expect(page.locator('#provider')).to_have_count(0)
+            if standalone:
+                page.once('dialog',lambda dialog: dialog.accept())
+                page.click('#onlinePhoto')
+                expect(page.locator('#cutoutStatus')).to_contain_text('No key saved')
+                page.get_by_role('button', name='Back to photos').first.click()
+                expect(page.locator('#frameHint')).to_contain_text('Full photo')
+            with page.expect_request('**/remove') as offline:
+                page.click('#offlinePhoto')
+            assert offline.value.post_data_json['provider']=='detail'
+            assert offline.value.post_data_json['consent'] is False
             expect(page.locator('#methodHint')).to_contain_text('Background removed', timeout=30000)
             for size in ['51x51','33x48','30x40','35x45']:
                 page.select_option('#size', size)
@@ -74,18 +100,46 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
             page.get_by_role('button', name='Undo', exact=True).click()
             assert alpha() > 245
             page.locator('#portraitEditor').get_by_role('button', name='API settings').click()
-            expect(page.locator('#cutoutStatus')).to_contain_text('No key saved')
-            page.fill('#cutoutSecret','test-only')
-            page.get_by_role('button',name='Save key').first.click()
-            expect(page.locator('#cutoutStatus')).to_contain_text('Key saved')
+            if standalone:
+                expect(page.locator('#cutoutStatus')).to_contain_text('No key saved')
+                page.fill('#cutoutSecret','test-only')
+                page.get_by_role('button',name='Save key').first.click()
+                expect(page.locator('#cutoutStatus')).to_contain_text('Key saved')
+            else:
+                expect(page.locator('#cutoutStatus')).to_contain_text('Key saved')
             assert page.input_value('#cutoutSecret') == ''
             page.locator('aside button', has_text='Passport Photos').click()
             expect(page.locator('#frameHint')).to_contain_text('Full photo')
-            page.select_option('#provider', 'cutout')
+            requests = []
+            mask = page.evaluate("""()=>{
+              const c=photoCanvas(original.width,original.height),ctx=c.getContext('2d')
+              ctx.fillStyle='#fff';ctx.fillRect(2,0,c.width-4,c.height)
+              return c.toDataURL().split(',')[1]
+            }""")
+            def simulate(route):
+                requests.append(route.request.post_data_json)
+                route.fulfill(json={'mask':mask})
+            page.route('**/remove', simulate)
             page.once('dialog', lambda dialog: dialog.dismiss())
-            page.click('#removePhoto')
-            expect(page.locator('#removePhoto')).to_be_enabled()
-            page.select_option('#provider', 'detail')
+            page.click('#onlinePhoto')
+            expect(page.locator('#methodHint')).to_contain_text('cancelled')
+            assert not requests
+            page.once('dialog', lambda dialog: dialog.accept())
+            page.click('#onlinePhoto')
+            expect(page.locator('#methodHint')).to_contain_text('Background removed · Cutout Labs')
+            assert len(requests)==1 and requests[0]['provider']=='cutout' and requests[0]['consent'] is True
+            assert 'key' not in requests[0]
+            page.unroute('**/remove')
+            expect(page.locator('#offlinePhoto')).to_be_enabled()
+            if not standalone:
+                page.get_by_role('button',name='Record photo sale').click()
+                assert float(page.input_value('#amount'))==79
+                page.get_by_role('button',name='Save sale').click()
+                expect(page.locator('dialog')).not_to_be_visible()
+                with sqlite3.connect(ledger) as db:
+                    assert db.execute("select amount from ledger where id='legacy'").fetchone()==(1500,)
+                    assert db.execute("select amount from ledger where category='Passport Photos'").fetchone()==(7900,)
+                db.close()
             for kind in ('Word','PDF'):
                 with page.expect_download() as event:
                     page.get_by_role('button', name='Download '+kind).click()
@@ -101,6 +155,29 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
             print('Passed framing, offline AI, brushes, key entry, cancelled upload and exports', base)
             page.close()
         finally:
-            server.terminate()
-            server.wait()
+            if not standalone and server.poll() is None:
+                subprocess.run(command+['launcher.pyw','--stop'],cwd=dist,env=env,check=True,timeout=12)
+                server.wait(timeout=10)
+            else:
+                server.terminate()
+                server.wait()
+    practice = subprocess.Popen(command+['launcher.pyw','--practice'],cwd=dist,env=env)
+    try:
+        for attempt in range(40):
+            try:
+                urllib.request.urlopen('http://127.0.0.1:8745/version',timeout=1).close()
+                break
+            except OSError:
+                time.sleep(.2)
+        page=browser.new_page()
+        page.goto('http://127.0.0.1:8745')
+        expect(page.locator('.tag')).to_have_text('Practice')
+        assert page.evaluate('S.items.length')==0
+        assert page.evaluate("api('photoKeys').then(k=>k.cutout)")==''
+        assert (ledger.parent.parent/'Practice'/'shop.db').is_file()
+        page.close()
+    finally:
+        practice.terminate()
+        practice.wait()
     browser.close()
+    print('Verified desktop upgrade, saved key import, billing and separate practice ledger.')

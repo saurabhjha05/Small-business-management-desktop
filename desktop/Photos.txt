@@ -1,19 +1,18 @@
-Saurabh Stationery | Passport Photos for Windows 10/11 x64
-Extract the entire folder. Double-click Start-Photos.cmd and keep its window open.
-This starts a separate copy of the desktop photo editor at http://127.0.0.1:8747/.
-Your existing shop data and installed version are left alone. Close the console to stop it.
+Saurabh Stationery 0.5 | Windows 10/11 x64
+Open Saurabh Stationery 0.5 from the Start menu. Practice has separate records.
+Use the matching Stop shortcut before changing versions.
 
-Choose a portrait, then Remove background. Detail runs locally. Fast uses less CPU.
+Choose Passport Photos and select a photo.
+Offline uses MODNet on this PC, without an API key or internet.
+Online uses Cutout Labs. Only confirm the upload with the person's permission.
+Get a key at https://www.cutoutlabs.com/account if necessary.
+Settings > Online background removal lets you check and save the key.
+Check key sends no photo. Some submitted photos may be retained up to 7 days.
+Read https://www.cutoutlabs.com/privacy before uploading.
+
 Fit photo resets framing. To restore a missed strand choose Include and paint on the photo.
 Use Erase for stray background and Undo for the last stroke. Check the A4 preview before printing.
 A source photo with hair already missing cannot be reconstructed.
-
-Optional online processing
-Open Settings, get a Cutout Labs key at https://www.cutoutlabs.com/account and paste it.
-Check key makes an account request with no image. Save key protects it with your Windows login.
-Select the service in Passport Photos and confirm the upload only with the person's permission.
-Read https://www.cutoutlabs.com/privacy first. Some requests may be retained for up to 7 days.
-Clear Backdrop has a separate key. An offline request never switches to a cloud service.
 
 Model: MODNet by Zhang and colleagues, https://github.com/ZHKKKe/MODNet
 ONNX conversion by Xenova, https://huggingface.co/Xenova/modnet

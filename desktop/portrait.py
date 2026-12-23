@@ -19,8 +19,6 @@ DIGEST = "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9"
 CUTOUT = "https://api.cutoutlabs.com/v1.0/"
 PROVIDERS = {
     "cutout": ("Cutout Labs", "cutout.key", "CUTOUTLABS_API_KEY", CUTOUT + "removebg"),
-    "clear": ("Clear Backdrop", "clear.key", "CLEARBACKDROP_API_KEY",
-              "https://clearbackdrop.com/api/v1/remove-background"),
 }
 _lock = threading.Lock()
 _session = None
@@ -142,7 +140,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def request(provider, key, body=None, boundary=None):
     name, _, _, url = PROVIDERS[provider]
-    headers = {"X-Api-Key": key, "User-Agent": "Stationery-PhotoStudio/1.0"}
+    headers = {"X-Api-Key": key, "User-Agent": "Saurabh-Stationery/0.5"}
     if body is None:
         if provider != "cutout":
             raise ValueError("Key check is only available for Cutout Labs.")
@@ -207,7 +205,7 @@ def remote_mask(photo, provider, key):
 
 
 def run(root, op, d):
-    provider = d.get("provider", "clear")
+    provider = d.get("provider", "detail")
     if op == "photoKeys":
         return key_status(root)
     if op in ("key", "checkKey"):
@@ -219,7 +217,7 @@ def run(root, op, d):
             return check_key(clean_key(d["key"]) if d.get("key") else get_key(root, provider))
         save_key(root, provider, d.get("key", ""), d.get("forget") is True)
         return key_status(root)
-    if op != "remove" or provider not in ("detail", "fast", *PROVIDERS):
+    if op != "remove" or provider not in ("detail", *PROVIDERS):
         raise ValueError("Choose a background removal method.")
     if provider in PROVIDERS and d.get("consent") is not True:
         raise ValueError("Confirm the upload first.")

@@ -6,17 +6,44 @@ vendor=ROOT/'deps'
 sys.path[:0]=[str(vendor/s) for s in ('','win32','win32/lib','pywin32_system32','Pythonwin')]
 if (vendor/'pywin32_system32').exists():dll=os.add_dll_directory(str(vendor/'pywin32_system32'))
 STUDIO_ONLY = '--photos' in sys.argv
-PORT = 8747 if STUDIO_ONLY else 8741
+PRACTICE = '--practice' in sys.argv
+INSTALLED = '--installed' in sys.argv
+PORT = 8747 if STUDIO_ONLY else 8745 if PRACTICE else 8741
 HOST = f'127.0.0.1:{PORT}'
 ORIGIN = 'http://' + HOST
 DATA = (P(os.environ.get('LOCALAPPDATA', ROOT)) / 'StationeryPhotoStudio'
         if STUDIO_ONLY else P(os.environ.get('SHOP_DATA',ROOT/'Private')))
-DATA.mkdir(exist_ok=True)
+if INSTALLED:
+ DATA=P(os.environ['LOCALAPPDATA'])/'Saurabh Stationery'/('Practice' if PRACTICE else 'Data')
+DATA.mkdir(parents=True,exist_ok=True)
 from datetime import timezone,timedelta
 def now():return dt.datetime.now(timezone(timedelta(hours=5,minutes=30)))
 def today():return now().date().isoformat()
 def db():return sqlite3.connect(DATA/'shop.db',timeout=10)
 rates={'B&W print':2,'B&W bulk':1,'Bulk above (pages)':100,'B&W duplex':3,'Colour print':10,'Colour bulk':7,'Colour special':5,'Suggest bulk above':30,'B&W photocopy':1,'Colour photocopy':10,'Binding small':30,'Binding large':40,'Small up to (pages)':50,'A4 lamination':20,'4 photos':30,'8 photos':50,'BSES per ₹1,000':10}
+def prepare_upgrade():
+ # Take a consistent, separate snapshot before the first v0.5 launch.
+ snapshot=DATA/'Backups'/'before-0.5.db'
+ if (DATA/'shop.db').is_file() and not snapshot.exists():
+  snapshot.parent.mkdir(exist_ok=True)
+  tmp=snapshot.with_suffix('.tmp-'+secrets.token_hex(6))
+  with db() as source,sqlite3.connect(tmp) as target:
+   source.backup(target)
+   if target.execute("pragma quick_check").fetchone()[0]!='ok':
+    raise ValueError('Check the existing database before continuing.')
+  target.close()
+  source.close()
+  tmp.rename(snapshot)
+ marker=DATA/'.photo-key-imported'
+ if PRACTICE or marker.exists():return
+ previous=P(os.environ['LOCALAPPDATA'])/'StationeryPhotoStudio'
+ if (previous/'cutout.key').is_file() and not (DATA/'cutout.key').exists() and not os.getenv('CUTOUTLABS_API_KEY'):
+  import portrait
+  try:portrait.save_key(DATA,'cutout',portrait.get_key(previous,'cutout'))
+  except ValueError:pass  # A different Windows login must enter its own key.
+ marker.touch()
+
+if INSTALLED:prepare_upgrade()
 with db() as c:
  c.executescript("""CREATE TABLE IF NOT EXISTS ledger(id TEXT PRIMARY KEY, stamp TEXT,kind TEXT,category TEXT,description TEXT,qty INT,amount INT,method TEXT,principal INT,void INT DEFAULT 0);
  CREATE TABLE IF NOT EXISTS config(k TEXT PRIMARY KEY,v TEXT);
@@ -76,7 +103,7 @@ def business(op,d,phone):
   elif op=='state':
    start=dt.date.fromisoformat(d.get('start',day)).isoformat();end=dt.date.fromisoformat(d.get('end',day)).isoformat()
    rec=rows(c,"select * from ledger where void=0 and substr(stamp,1,10) between ? and ? order by rowid desc",(start,end))
-   return dict(day=day,studioOnly=STUDIO_ONLY,items=rec,rates=rates|json.loads(config(c,'rates','{}')),reminders=rows(c,'select * from reminders where done=0 order by due'),alerts=rows(c,"select * from alerts where status='Pending' order by stamp desc"),closing=rows(c,'select * from closing order by day desc limit 31'),linked=bool(config(c,'token')),network=network)
+   return dict(day=day,studioOnly=STUDIO_ONLY,practice=PRACTICE,items=rec,rates=rates|json.loads(config(c,'rates','{}')),reminders=rows(c,'select * from reminders where done=0 order by due'),alerts=rows(c,"select * from alerts where status='Pending' order by stamp desc"),closing=rows(c,'select * from closing order by day desc limit 31'),linked=bool(config(c,'token')),network=network)
   elif op=='pair':
    if not network:raise ValueError('Start phone support first')
    global code
@@ -115,6 +142,7 @@ def local(op,d):
   import studio
   with pdfLock:return studio.run(op,d)
  if op=='enable':
+  if PRACTICE:raise ValueError('Pair the phone from the business app.')
   if not network:start_phone()
   return {'address':network}
  return business(op,d,False)
@@ -126,6 +154,8 @@ class Handler(BaseHTTPRequestHandler):
  def do_GET(self):
   if self.server.phone or not self.valid():return self.send_error(403)
   f=self.path.split('?')[0].strip('/') or 'index.html'
+  if f=='version':
+   return self.send(json.dumps(dict(version='0.5',installed=INSTALLED,practice=PRACTICE)).encode())
   if f not in ('index.html','app.js','photos.js','style.css','icons.js','desk.svg'):return self.send_error(404)
   self.send((ROOT/'web'/f).read_bytes(),{'.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.svg':'image/svg+xml'}[P(f).suffix])
  def do_POST(self):
@@ -137,6 +167,10 @@ class Handler(BaseHTTPRequestHandler):
      with db() as c:t=config(c,'token')
      if not t or not secrets.compare_digest(t,self.headers.get('X-Shop','')):return self.send(b'{"error":"Pair phone again"}',status=401)
    elif not self.valid() or self.headers.get('X-Shop')!='local' or self.headers.get('Origin',ORIGIN)!=ORIGIN:return self.send_error(403)
+   if not phone and op=='stopDesktop' and INSTALLED:
+    self.send(b'{"ok":true}')
+    threading.Thread(target=self.server.shutdown,daemon=True).start()
+    return
    if not 0<=n<=95000000:raise ValueError('Please split this large batch.')
    d=json.loads(self.rfile.read(n));result=business(op,d,True) if phone else local(op,d)
    self.send(json.dumps(result).encode())
@@ -159,13 +193,18 @@ def start_phone():
  s=ThreadingHTTPServer((addr,8742),Handler);s.phone=True;s.socket=ctx.wrap_socket(s.socket,server_side=True)
  threading.Thread(target=s.serve_forever,daemon=True).start();network=addr
  (DATA/'enable-phone').touch()
+def serve(s):
+ s.phone=False
+ backup()
+ if not STUDIO_ONLY and not PRACTICE and (DATA/'enable-phone').exists():
+  try:start_phone()
+  except Exception as e:print(e)
+ if not os.environ.get('SHOP_TEST') and '--quiet' not in sys.argv:webbrowser.open(ORIGIN)
+ try:s.serve_forever()
+ finally:s.server_close()
+
 if __name__=='__main__':
  try:s=ThreadingHTTPServer(('127.0.0.1',PORT),Handler)
  except OSError:webbrowser.open(ORIGIN);sys.exit()
- s.phone=False;backup()
- if not STUDIO_ONLY and (DATA/'enable-phone').exists():
-  try:start_phone()
-  except Exception as e:print(e)
  print('Saurabh Stationery |', ORIGIN, '| Keep this window open while working.')
- if not os.environ.get('SHOP_TEST'):webbrowser.open(ORIGIN)
- s.serve_forever()
+ serve(s)

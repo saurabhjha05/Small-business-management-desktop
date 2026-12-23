@@ -1,7 +1,7 @@
-name: Build Saurabh Stationery 0.6.1
+name: Build Saurabh Stationery 0.6.2
 on:
   push:
-    branches: [desktop-v0.6.1]
+    branches: [desktop-v0.6.2]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,12 +30,22 @@ jobs:
           }
           & $compiler setup.iss
           if ($LASTEXITCODE) { throw 'Setup compilation failed' }
-          # Distinguish the test icon from the packaged fallback and verify the selected bytes end to end.
-          $fixture = Join-Path $PWD 'output\Saurabh-Stationery(1).ico'
-          [IO.File]::WriteAllBytes($fixture, [byte[]]([IO.File]::ReadAllBytes((Resolve-Path 'dist\shop.ico').Path) + @(0,0)))
+          # An older icon and a distinct sample using the selected attachment name and length.
+          Copy-Item -LiteralPath 'dist\shop.ico' -Destination 'output\Saurabh-Stationery(1).ico'
+          $fixture = Join-Path $PWD 'output\Saurabh-Stationery(2).ico'
+          $bytes = [IO.File]::ReadAllBytes((Resolve-Path 'dist\shop.ico').Path)
+          $sample = [byte[]]::new(144775)
+          $bytes.CopyTo($sample, 0)
+          [IO.File]::WriteAllBytes($fixture, $sample)
           $target = "$env:RUNNER_TEMP\Installed Shop"
-          $setup = Start-Process -FilePath .\output\Saurabh-Stationery-Setup-0.6.1.exe -WindowStyle Hidden -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$target`"" -PassThru -Wait
+          $setup = Start-Process -FilePath .\output\Saurabh-Stationery-Setup-0.6.2.exe -WindowStyle Hidden -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$target`"" -PassThru -Wait
           if ($setup.ExitCode) { throw "Install failed with $($setup.ExitCode)" }
+          $iconPath = Join-Path $target 'stationery-062.ico'
+          if ((Get-FileHash -LiteralPath $fixture).Hash -ne (Get-FileHash -LiteralPath $iconPath).Hash) { throw "Shortcut icon mismatch" }
+          $lnk = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Saurabh Stationery 0.6.lnk'
+          $link = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+          if ($link.IconLocation.Split(',')[0] -ne $iconPath) { throw "Shortcut does not use the imported icon: $($link.IconLocation)" }
+          Write-Output 'Passed shortcut and imported icon check'
           "TEST_APP=$target" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Test offline AI, provider contracts and Windows key storage
         run: |
@@ -62,13 +72,13 @@ jobs:
       - name: Verify and hash the installer
         run: |
           Set-Location output
-          $file = "Saurabh-Stationery-Setup-0.6.1.exe"
+          $file = "Saurabh-Stationery-Setup-0.6.2.exe"
           $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLower()
           "$hash  $file" | Set-Content -Encoding ascii "$file.sha256"
           Write-Output "$file $hash"
       - uses: actions/upload-artifact@v4
         with:
-          name: Saurabh-Stationery-Windows-0.6.1
-          path: desktop/output/Saurabh-Stationery-Setup-0.6.1.exe*
+          name: Saurabh-Stationery-Windows-0.6.2
+          path: desktop/output/Saurabh-Stationery-Setup-0.6.2.exe*
           if-no-files-found: error
           compression-level: 0

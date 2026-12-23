@@ -104,6 +104,38 @@ with tempfile.TemporaryDirectory() as profile:
         shop.code=('',0)
         shop.network=''
     print('Passed Android 0.4 HTTPS contract including PIN, connect, state, entry and alert after listener restart')
+    # All transactions are synthetic. Hold the clock constant across closing and backup.
+    with mock.patch.object(shop, 'now', return_value=t+timedelta(days=3)):
+        sale=dict(id='cash',kind='Sale',category='Stationery',amount='60.25',method='Cash')
+        shop.local('entry',sale)
+        shop.local('entry',sale)
+        shop.local('entry',dict(sale,id='cost',kind='Expense',amount=10))
+        shop.local('entry',dict(sale,id='upi',method='UPI',amount=23,alert='test-alert'))
+        current=shop.local('state',{})
+        assert len(current['items'])==3 and not current['alerts']
+        shop.local('void',dict(id='upi'))
+        assert shop.local('state',{})['alerts'][0]['id']=='test-alert'
+        shop.local('close',dict(opening=100,counted='150.25'))
+        closed=shop.local('state',{})['closing'][0]
+        assert closed['expected']==closed['counted']==15025
+        try:
+            shop.local('entry',dict(sale,id='late'))
+            raise AssertionError('Closed-day entry accepted')
+        except ValueError as exc:
+            assert 'closed' in str(exc)
+        copy=Path(profile,'Backups',shop.today()+'.db')
+        assert copy.is_file()
+        with sqlite3.connect(copy) as check:
+            assert check.execute('pragma integrity_check').fetchone()==('ok',)
+            assert check.execute('select count(*) from ledger where id=?',('cash',)).fetchone()==(1,)
+        check.close()
+        shop.local('reopen',{})
+        shop.local('entry',dict(sale,id='late'))
+        assert len(shop.local('state',{})['items'])==3
+        import base64, io, zipfile
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(shop.local('export',{})['file']))) as excel:
+            assert 'xl/workbook.xml' in excel.namelist() and excel.testzip() is None
+        print('Passed ledger duplicate, UPI match and void, closing, backup integrity, reopen and Excel export')
     # Module-level SQLite connections are closed by the Windows desktop process on exit.
     shop.c.close()
     import gc

@@ -1,8 +1,9 @@
 // The shop and its ledger use India Standard Time, regardless of the PC's timezone.
+const indiaHour = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',hourCycle:'h23'})
 const indiaDate = new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',weekday:'short'})
 const indiaTime = new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true})
 function greeting(date){
- const hour=new Date(date.getTime()+330*60000).getUTCHours()
+ const hour=Number(indiaHour.format(date))
  if(hour<5||hour>=22)return 'Good night'
  return hour<12?'Good morning':hour<17?'Good afternoon':'Good evening'
 }

@@ -62,10 +62,26 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
                     tickClock()
                     return states
                 }""")==['Good evening!','Good night!','Good night!','Good morning!']
-                assert (dist/'stationery.ico').read_bytes()==Path('output/Saurabh-Stationery(1).ico').read_bytes()
+                assert (dist/'stationery.ico').read_bytes()==Path('output/Saurabh-Stationery(2).ico').read_bytes()
                 resp=page.request.get(base+'/stationery.ico')
                 assert resp.ok and resp.body()==(dist/'stationery.ico').read_bytes()
-                assert page.locator('link[rel="icon"]').get_attribute('href')=='stationery.ico'
+                assert page.locator('link[rel="icon"]').get_attribute('href')=='stationery.ico?v=062'
+                assert (dist/'stationery-062.ico').read_bytes()==resp.body()
+                assert page.locator('.brand img').get_attribute('src')=='stationery.ico?v=062'
+                # Check a live dashboard in another timezone. No calls to tickClock, reload or focus.
+                probe=browser.new_page(timezone_id='America/New_York')
+                probe.clock.install(time='2026-12-24T21:59:00+05:30')
+                probe.clock.pause_at('2026-12-24T21:59:55+05:30')
+                probe.goto(base)
+                expect(probe.locator('#welcome')).to_have_text('Good evening!')
+                for delta, expected in [(6000,'night'),(15600000,'night'),(9600000,'morning'),
+                                       (25200000,'afternoon'),(18000000,'evening')]:
+                    probe.clock.fast_forward(delta)
+                    expect(probe.locator('#welcome')).to_have_text('Good '+expected+'!')
+                    if delta==15600000:
+                        expect(probe.locator('#istClock')).to_contain_text('2:20 AM IST')
+                probe.close()
+                print('Passed live greeting rollover at night, 02:20, 05:00, noon and 17:00 IST in another timezone')
                 print('Passed original icon route, favicon and greeting at 02:20 and all IST boundaries')
                 expect(page.get_by_text('Ask MEENA')).to_have_count(0)
                 expect(page.locator('.quick button',has_text='BSES')).to_have_count(0)
@@ -105,9 +121,9 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
                 # Launching a second shortcut must reuse the existing service.
                 subprocess.run(command+['launcher.pyw'],cwd=dist,env=env,check=True,timeout=10)
                 assert page.evaluate("R['8 photos']") == 79
-                assert (ledger.parent/'Backups'/'before-0.6.1.db').exists()
+                assert (ledger.parent/'Backups'/'before-0.6.2.db').exists()
                 assert page.evaluate("api('photoKeys').then(k=>k.cutout)") == 'saved'
-                expect(page.locator('.brand')).to_contain_text('v0.6.1')
+                expect(page.locator('.brand')).to_contain_text('v0.6.2')
             page.locator('#sourcePhoto').set_input_files(photo)
             expect(page.locator('#frameHint')).to_contain_text('Full photo')
             expect(page.locator('.photoMethods button')).to_have_count(2)

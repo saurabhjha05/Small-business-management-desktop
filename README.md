@@ -13,9 +13,9 @@ Small retail shops need dependable tools for everyday work. This project brings 
 
 The application is designed around low-cost operation, large readable controls and minimal typing. Most core workflows do not depend on a cloud server or a recurring software subscription.
 
-## Windows 0.6.1
+## Windows 0.6.2
 
-[Download Saurabh Stationery 0.6.1 for Windows x64](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.6.1/Saurabh-Stationery-Setup-0.6.1.exe). Back up and stop the previous service before upgrading. Select your original .ico during setup, then open **Saurabh Stationery 0.6.1** from Start. See the [upgrade guide](docs/installation.md).
+[Download Saurabh Stationery 0.6.2 for Windows x64](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.6.2/Saurabh-Stationery-Setup-0.6.2.exe). Back up and stop the previous service before upgrading. Select your original .ico during setup, then open **Saurabh Stationery 0.6.2** from Start. See the [upgrade guide](docs/installation.md).
 
 Open **Passport Photos**, choose a picture and click **Offline** for local processing or **Online** for [Cutout Labs](https://www.cutoutlabs.com/docs). Settings lets you save and check a key. Online asks for confirmation before uploading. Read the provider's [privacy notice](https://www.cutoutlabs.com/privacy) and get permission before submitting a portrait.
 
@@ -85,7 +85,7 @@ flowchart TD
 
 ## Releases
 
-[Windows v0.6.1](https://github.com/saurabhjha05/Small-business-management-desktop/releases/tag/v0.6.1) includes the full shop application and the photo editor and the updated dashboard.
+[Windows v0.6.2](https://github.com/saurabhjha05/Small-business-management-desktop/releases/tag/v0.6.2) includes the full shop application and the photo editor and the updated dashboard.
 
 - **v0.2** — Portable Windows package, guided practice mode, offline portrait model and bounded print processing.
 - **v0.3** — Windows installer, custom application icon, per-user desktop and Start menu shortcuts, optional startup at sign-in, and separated business and practice databases.

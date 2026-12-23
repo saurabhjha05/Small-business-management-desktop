@@ -36,3 +36,14 @@ jobs:
           $spec = Invoke-RestMethod -Uri https://api.cutoutlabs.com/openapi.json -TimeoutSec 12
           if (!$spec.paths.'/v1.0/removebg'.post -or !$spec.paths.'/v1.0/account'.get) { throw "API contract not confirmed" }
           Write-Output 'Cutout Labs publishes the account and background removal endpoints.'
+      - name: Exercise both desktop modes with Microsoft Edge
+        run: |
+          python -m pip install playwright
+          python test_browser.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Saurabh-Stationery-Photo-Studio-Windows-x64
+          path: desktop/dist/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 90

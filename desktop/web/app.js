@@ -9,7 +9,7 @@ async function api(op,data={}){
 }
 function pop(title,content){modal.innerHTML=`<div class="between"><h2>${title}</h2>${btn('',"modal.close()",'x','mini')}</div><div class="stack">${content}</div><div id="msg"></div>`;modal.showModal()}
 async function save(op,d,msg='Saved'){if(active)return;active=true;try{await api(op,d);modal.close();await refresh();toast(msg)}finally{active=false}}
-async function refresh(){S=await api('state');R=S.rates;if([0,4,6].includes(current))render()}
+async function refresh(){S=await api('state');R=S.rates;if(S.studioOnly&&current===0){current=2;render()}else if([0,4,6].includes(current))render()}
 const sums=a=>{let t={sales:0,expenses:0,cash:0,upi:0,total:0,net:0};for(let x of a){let sale=x.kind=='Sale';t[sale?'sales':'expenses']+=x.amount;if(sale){t[x.method.toLowerCase()]+=x.amount+x.principal;t.total++}if(x.method=='Cash')t.net+=sale?x.amount+x.principal:-x.amount}return t}
 function stats(a){let t=sums(a);return `<div class="grid stats" style="--n:4">${[['Today’s sales','indian-rupee','',t.sales],['Cash received','banknote','green',t.cash],['UPI received','smartphone','purple',t.upi],['Expenses','wallet','orange',t.expenses]].map(([l,i,c,v])=>`<div class="card stat">${tile(i,c)}<div><small>${l}</small><strong>${rs(v)}</strong></div></div>`).join('')}</div>`}
 function list(a){return a.length?a.map((x,j)=>`<div class="list between"><div class="row">${tile(x.kind=='Expense'?'wallet':'receipt-text',x.kind=='Expense'?'orange':'green')}<div><b>${esc(x.description||x.category)}</b><small>${x.stamp.slice(11,16)} · ${esc(x.category)} · ${x.method}</small></div></div><div class="row"><b>${x.kind=='Expense'?'−':''}${rs(x.amount+x.principal)}</b>${btn('',`receipt(${S.items.indexOf(x)})`,'chevron-right','mini')}</div></div>`).join(''):empty('receipt-text','No transactions yet','Sales and expenses will appear here.')}
@@ -24,6 +24,11 @@ function dashboard(){
 }
 function go(n){$('aside').classList.remove('open');if(n==3)return sale();current=n;render();scrollTo(0,0)}
 function render(){
+ if(S.studioOnly){
+  $('aside').innerHTML='<div class="brand">Saurabh Stationery</div>'+[2,7].map(i=>btn(nav[i],'go('+i+')',navIcons[i],current===i?'on':'')).join('')+'<div class="spacer"></div><small>Photo studio · Local</small>'
+  $('header').innerHTML='<h2>'+nav[current]+'</h2>'+btn(current===7?'Back to photos':'API settings',current===7?'go(2)':'go(7)',current===7?'image':'settings')
+  return current===7?settings():photos()
+ }
  $('aside').innerHTML=`<div class="brand">${tile('notebook-pen')}<div>Saurabh<small>Stationery</small></div></div>`+nav.map((n,j)=>(j==0?'<div class="navlabel">Workspace</div>':j==3?'<div class="navlabel">Business</div>':j==7?'<div class="spacer"></div><hr>':'')+btn(n,'go('+j+')',navIcons[j],current===j?'on':'')).join('')+btn('Close Day','closing()','book-check')
  $('header').innerHTML=`<div class="row"><button id="menu" onclick="$('aside').classList.add('open')">${icon('menu')}</button><h2>${nav[current]}</h2></div><div class="row"><div class="row date muted">${icon('calendar-days')}${new Date(S.day+'T12:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'long',year:'numeric'})}</div><span class="tag">Local</span>${btn(S.alerts.length||'','go(4)','bell','plain')}<div class="avatar">SS</div></div>`
  ;[dashboard,printing,photos,sale,transactions,reports,planner,settings][current]()
@@ -62,11 +67,12 @@ async function excel(){download((await api('export')).file,'Saurabh-'+S.day+'.xl
 function meena(){pop('Ask MEENA',`<p>Enter a sale or ask for today’s sales. Try “5 pens 50 rupees cash”.</p>${field('Message','voice')}<div class="inline">${btn('Speak','listen()','mic') }${btn('Review','parseVoice()','arrow-right','primary')}</div><small>Browser speech may use the internet. Use the Android microphone for Hinglish.</small>`)}
 function listen(){let Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec)return toast('Use Android or type your entry.');let r=new Rec();r.lang='en-IN';r.onresult=e=>{if($('#voice'))$('#voice').value=e.results[0][0].transcript};r.onerror=()=>toast('Microphone unavailable. Type your entry.');r.start()}
 function parseVoice(){let s=val('voice'),n=s.replaceAll(',','').match(/\d+(?:\.\d+)?/g)||[];if(!n.length)return toast(/sale|बिक्री|today|aaj/i.test(s)?'Today’s sales: '+rs(sums(S.items).sales):'Include the total in digits.');sale(/toy/i.test(s)?'Toys':/gift/i.test(s)?'Gifts':/print/i.test(s)?'Printing':'Stationery',n.at(-1),s,/expense|kharcha/i.test(s),n.length>1?n[0]:1,/upi|paytm|google pay/i.test(s)?'UPI':'Cash')}
-async function settings(){page.innerHTML=`<section class="card stack"><div class="between"><h2>Rates & thresholds</h2>${btn('Save rates','saveRates()','check','primary')}</div><div class="grid" style="--n:3">${Object.entries(R).map(([k,v],i)=>field(k,'r'+i,v,'number','min="0" step=".01"')).join('')}</div><small>B&W bulk applies to the entire job. Duplex is priced per sheet. Choose colour discounts manually. BSES uses each started ₹1,000.</small></section>
- <section class="card stack"><h2>Clear Backdrop</h2>${field(S.key?'Key stored · enter a replacement':'API key on this PC','key','','password','autocomplete="off"')}<div>${btn('Save key',`if(val('key'))saveKey()`,'key-round')}</div><small>Protected with your Windows login on this PC. Only Remove background sends the photo to Clear Backdrop.</small></section>
- <section class="card stack"><h2>Android phone · ${S.linked?'Paired':'Not paired'}</h2><p>Connect both devices to your private shop Wi-Fi. Pairing enables the phone service on this computer.</p><div class="inline">${btn('Pair phone','pair()','smartphone','primary')}${btn('Revoke phone',`api('unlink').then(()=>goSettings())`)}</div></section><section class="card stack"><h2>Records</h2><div class="inline">${btn('Back up now',`api('backup').then(d=>toast('Backup saved to '+d.folder))`,'database')}${btn('Export Excel','excel()','download')}</div></section>`}
+async function settings(){
+ if(S.studioOnly){page.innerHTML=keyPanel();await showKeys();return}
+ page.innerHTML=`<section class="card stack"><div class="between"><h2>Rates & thresholds</h2>${btn('Save rates','saveRates()','check','primary')}</div><div class="grid" style="--n:3">${Object.entries(R).map(([k,v],i)=>field(k,'r'+i,v,'number','min="0" step=".01"')).join('')}</div><small>B&W bulk applies to the entire job. Duplex is priced per sheet. Choose colour discounts manually. BSES uses each started ₹1,000.</small></section>
+ ${keyPanel()}
+ <section class="card stack"><h2>Android phone · ${S.linked?'Paired':'Not paired'}</h2><p>Connect both devices to your private shop Wi-Fi. Pairing enables the phone service on this computer.</p><div class="inline">${btn('Pair phone','pair()','smartphone','primary')}${btn('Revoke phone',`api('unlink').then(()=>goSettings())`)}</div></section><section class="card stack"><h2>Records</h2><div class="inline">${btn('Back up now',`api('backup').then(d=>toast('Backup saved to '+d.folder))`,'database')}${btn('Export Excel','excel()','download')}</div></section>`;await showKeys()}
 async function goSettings(){await refresh();settings()}
-async function saveKey(){await api('key',{key:val('key')});await goSettings();toast('Key saved locally')}
 async function saveRates(){let d={};Object.keys(R).forEach((k,i)=>d[k]=val('r'+i));await api('rates',d);await goSettings();toast('Rates saved')}
 async function pair(){let {address}=await api('enable'),{code,fingerprint}=await api('pair');pop('Pair Android phone',`<p>Enter this address in the Android app. Enter the displayed fingerprint and code on your phone.</p><h2>${esc(address)}</h2><div class="note">Fingerprint · ${fingerprint.slice(0,16)}</div><h2>Code · ${code}</h2><small>Expires in five minutes. Pairing replaces any previous phone.</small>`)}
 const options=(key,arr)=>sel('Printer','printer',arr.length?arr:['No printers detected'],localStorage[key])
@@ -104,32 +110,4 @@ async function submitBatch(op){let d=batch();if(!d.total)throw Error('Add a PDF 
  pop('Preparing batch','Please wait…')
  try{let r=await api(op,d);modal.close();if(r.file)download(r.file,'Print-batch.pdf');else toast('Sent to Windows. Check output before collecting payment.')}catch(e){modal.close();throw e}}
 function printSale(){let d=batch();if(!d.total)return toast('Add a document first.');sale('Printing',val('price'),val('mode')+' print'+(val('binding')!='None'?' + binding':''),false,d.total)}
-let original,subject
-function photos(){
- page.innerHTML=`<div class="split align"><div class="card stack"><h2>Passport photo</h2><input type="file" accept="image/*" onchange="photoLoad(this.files[0])"><div class="inline">${btn('Remove background','removeBg()','wand-sparkles','primary')}${btn('Plain backdrop · offline','plainBg()','image')}${btn('Reset','subject=original;draw()','undo-2')}</div><small>Remove background uploads only this photo to Clear Backdrop. Plain backdrop works offline on uniform walls. Check hair and clothing before printing.</small><div id="photoView" class="empty" style="background:#f4f7fb;border-radius:12px"><canvas id="photo" width="280" height="360" style="width:245px"></canvas></div><div class="grid pair" id="edit">${[['Zoom','zoom',100,100,250],['Brightness','bright',100,50,150],['Horizontal','dx',0,-100,100],['Vertical','dy',0,-100,100],['Contrast','contrast',100,50,150],['Rotation','angle',0,-180,180],['Border (px)','border',3,0,12]].map(([l,k,v,a,b])=>field(l,k,v,'range',`min="${a}" max="${b}"`)).join('')}${field('Border colour','line','#161c24','color') }${field('Background','bg','#ffffff','color')}</div></div><div class="card stack" id="sheet"><h2>A4 photo sheet</h2>${sel('Size in mm','size',['35x45','51x51','33x48','30x40'])}${field('Copies','count',8,'number','min="1" max="40"')}<div id="layout" class="note"></div><div id="thumbs" style="display:grid;gap:3px"></div>${options('photoPrinter',printerList)}${btn('Download Word',"outPhoto('docx')",'download','primary')}${btn('Download PDF',"outPhoto('pdf')",'download')}${btn('Print A4',"outPhoto('print')",'printer')}${btn('Record photo sale',"sale('Passport Photos',R[val('count')+' photos']||0,val('count')+' photos')",'receipt-text','good')}${btn('Clear photo',"original=subject=null;photos()",'trash-2','plain')}</div></div>`
- $('#edit').oninput=draw;$('#size').onchange=$('#count').oninput=draw;printers('photoPrinter');draw()
-}
-function img(src){return new Promise((res,rej)=>{let a=new Image();a.onload=()=>res(a);a.onerror=()=>rej(Error('Cannot open image'));a.src=src})}
-async function photoLoad(f){if(!f)return;let u=URL.createObjectURL(f);original=subject=await img(u);URL.revokeObjectURL(u);draw()}
-async function removeBg(){if(!original)return toast('Choose a photo first.');let c=document.createElement('canvas'),scale=Math.min(1,2200/Math.max(original.width,original.height));c.width=original.width*scale;c.height=original.height*scale;c.getContext('2d').drawImage(original,0,0,c.width,c.height);pop('Clear Backdrop','Removing background…');try{let r=await api('remove',{image:c.toDataURL('image/jpeg',.95).split(',')[1]});subject=await img('data:image/png;base64,'+r.image);draw()}finally{modal.close()}}
-function plainBg(){
- if(!original)return toast('Choose a photo first.')
- const c=document.createElement('canvas'),scale=Math.min(1,1500/Math.max(original.width,original.height)),w=c.width=Math.round(original.width*scale),h=c.height=Math.round(original.height*scale),ctx=c.getContext('2d')
- ctx.drawImage(original,0,0,w,h)
- const im=ctx.getImageData(0,0,w,h),a=im.data,queue=new Int32Array(w*h)
- for(const seed of [0,w-1]){
-  let front=0,end=0,offset=seed*4
-  function visit(k){let j=k*4;if(a[j+3]&&Math.abs(a[j]-a[offset])+Math.abs(a[j+1]-a[offset+1])+Math.abs(a[j+2]-a[offset+2])<110){a[j+3]=0;queue[end++]=k}}
-  visit(seed)
-  while(front<end){let k=queue[front++];if(k%w)visit(k-1);if(k%w<w-1)visit(k+1);if(k>=w)visit(k-w);if(k<w*(h-1))visit(k+w)}
- }
- ctx.putImageData(im,0,0);subject=c;draw()
-}
-function draw(){let [w,h]=val('size').split('x').map(Number),n=Math.min(40,Math.max(1,+val('count'))),cols=Math.min(5,Math.floor(193/(w+3))),cap=cols*Math.floor(280/(h+3)),c=$('#photo'),ctx=c.getContext('2d'),W=c.width=Math.round(w*300/25.4),H=c.height=Math.round(h*300/25.4);ctx.fillStyle=val('bg');ctx.fillRect(0,0,W,H)
- if(subject){let scale=Math.max(W/subject.width,H/subject.height)*val('zoom')/100;ctx.save();ctx.translate(W*(.5+val('dx')/200),H*(.5+val('dy')/200));ctx.rotate(val('angle')*Math.PI/180);ctx.scale(scale,scale);ctx.filter=`brightness(${val('bright')}%) contrast(${val('contrast')}%)`;ctx.drawImage(subject,-subject.width/2,-subject.height/2);ctx.restore()}else{ctx.fillStyle='#597390';ctx.font='26px Segoe UI';ctx.textAlign='center';ctx.fillText('Choose a photo',W/2,H/2)}
- let b=+val('border');if(b){ctx.lineWidth=b*2;ctx.strokeStyle=val('line');ctx.strokeRect(0,0,W,H)}
- $('#layout').textContent=cols+' per row · '+Math.ceil(n/cap)+' sheet(s) · 300 DPI · '+(R[n+' photos']?cash(R[n+' photos']):'Custom price');let src=c.toDataURL('image/jpeg',.7);$('#thumbs').style.gridTemplateColumns=`repeat(${cols},1fr)`;$('#thumbs').innerHTML=`<img width="100%" src="${src}">`.repeat(Math.min(cap,n))}
-async function outPhoto(format){if(!subject)throw Error('Choose a photo first.');let printer=val('printer');if(format=='print'&&(!printerList.includes(printer)||!confirm('Print on '+printer+'?')))return
- localStorage.photoPrinter=printer;const d={format,size:val('size'),qty:val('count'),data:$('#photo').toDataURL('image/png').split(',')[1],printer,actual:true,colour:true,paper:'A4',photo:true,duplex:false}
- let r=await api('sheet',d);if(r.file)download(r.file,'Passport-photos.'+format);else toast('Sent to printer')}
 refresh();setInterval(()=>{if(!modal.open&&[0,4,6].includes(current)&&!document.hidden)refresh()},15000)

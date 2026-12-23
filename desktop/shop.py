@@ -126,7 +126,7 @@ class Handler(BaseHTTPRequestHandler):
  def do_GET(self):
   if self.server.phone or not self.valid():return self.send_error(403)
   f=self.path.split('?')[0].strip('/') or 'index.html'
-  if f not in ('index.html','app.js','style.css','icons.js','desk.svg'):return self.send_error(404)
+  if f not in ('index.html','app.js','photos.js','style.css','icons.js','desk.svg'):return self.send_error(404)
   self.send((ROOT/'web'/f).read_bytes(),{'.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.svg':'image/svg+xml'}[P(f).suffix])
  def do_POST(self):
   try:

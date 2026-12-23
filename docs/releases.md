@@ -1,5 +1,14 @@
 # Release history
 
+## v0.6.2 — Windows branding and time checks
+
+[Windows installer](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.6.2/Saurabh-Stationery-Setup-0.6.2.exe) · [Upgrade guide](installation.md)
+
+- Setup now prefers Saurabh-Stationery(2).ico over the earlier copy. It uses fresh icon paths for the Windows shortcuts and browser to avoid cached artwork. The installer itself retains its default icon.
+- The clock, calendar and greeting all use Asia/Kolkata. Night begins at 10 PM and ends at 5 AM. Morning, afternoon and evening begin at 5 AM, noon and 5 PM.
+- Automated checks cover live time changes in a non-Indian browser timezone, accounting, backups, Windows icon import with a test file and phone reconnection.
+
+
 ## v0.6.1 — Windows greeting and logo
 
 [Windows installer](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.6.1/Saurabh-Stationery-Setup-0.6.1.exe) · [Upgrade guide](installation.md)

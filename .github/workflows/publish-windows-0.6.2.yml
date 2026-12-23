@@ -1,0 +1,45 @@
+name: Publish Saurabh Stationery 0.6.2 for Windows
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-windows-0.6.2.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    if: github.event.before == '102f86ec4b36a1f48d87892752646f1c20f2bdd2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Saurabh-Stationery-Windows-0.6.2
+          run-id: '51440367634'
+          github-token: ${{ github.token }}
+          path: package
+      - name: Verify Windows build and publish installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd package
+          file=Saurabh-Stationery-Setup-0.6.2.exe
+          test "$(gh api "repos/$GH_REPO/actions/runs/51440367634" --jq '.conclusion + ":" + .head_sha')" = "success:6022f9911061e2e6b18d88fb67f44f1225f213cf"
+          echo "eaeb93f3464febeb1579e9bf0820eb10494d1d07c60ef65df27f64640200312f  $file" | sha256sum --check
+          sha256sum "$file" > "$file.sha256"
+          cat > notes.md <<'NOTES'
+          ## Windows 10/11 x64
+
+          Download **Saurabh-Stationery-Setup-0.6.2.exe** below. This is the complete shop application. Android stays on v0.4.
+
+          Place Saurabh-Stationery(2).ico next to the installer. Check the selection on the **Original shop logo** page or use Browse. Setup copies the chosen file for the Windows shortcuts, sidebar and tab. No personal logo is included in this public download.
+
+          The dashboard follows Asia/Kolkata at all times, including 2:20 AM. The live greeting switches at 5 AM, noon, 5 PM and 10 PM IST.
+
+          Back up the ledger and stop the shop and practice services before updating. Keep your usual Windows login and confirm the ledger after opening the new version.
+
+          Tested with a sample ICO and isolated Windows data, including closing balances, backups, Excel export, photo processing and the Android 0.4 protocol. The installer is unsigned.
+          NOTES
+          gh release create v0.6.2 "$file" "$file.sha256" --target "$GITHUB_SHA" --title "Saurabh Stationery 0.6.2 for Windows" --notes-file notes.md

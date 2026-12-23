@@ -3,6 +3,7 @@ const indiaDate = new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'
 const indiaTime = new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true})
 function greeting(date){
  const hour=new Date(date.getTime()+330*60000).getUTCHours()
+ if(hour<5||hour>=22)return 'Good night'
  return hour<12?'Good morning':hour<17?'Good afternoon':'Good evening'
 }
 function tickClock(date=new Date()){
@@ -64,6 +65,8 @@ function startCounter(){
  if(S.studioOnly)return
  checkCash()
  setInterval(tickClock,1000)
+ window.addEventListener('pageshow',()=>tickClock())
+ window.addEventListener('focus',()=>tickClock())
  setInterval(()=>{if(!document.hidden)checkCash()},15000)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){tickClock();checkCash()}})
 }

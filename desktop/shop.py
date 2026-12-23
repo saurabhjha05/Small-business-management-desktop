@@ -23,8 +23,8 @@ def today():return now().date().isoformat()
 def db():return sqlite3.connect(DATA/'shop.db',timeout=10)
 rates={'B&W print':2,'B&W bulk':1,'Bulk above (pages)':100,'B&W duplex':3,'Colour print':10,'Colour bulk':7,'Colour special':5,'Suggest bulk above':30,'B&W photocopy':1,'Colour photocopy':10,'Binding small':30,'Binding large':40,'Small up to (pages)':50,'A4 lamination':20,'4 photos':30,'8 photos':50,'BSES per ₹1,000':10}
 def prepare_upgrade():
- # Take a consistent, separate snapshot before the first v0.6 launch.
- snapshot=DATA/'Backups'/'before-0.6.db'
+ # Take a consistent, separate snapshot before the first v0.6.1 launch.
+ snapshot=DATA/'Backups'/'before-0.6.1.db'
  if (DATA/'shop.db').is_file() and not snapshot.exists():
   snapshot.parent.mkdir(exist_ok=True)
   tmp=snapshot.with_suffix('.tmp-'+secrets.token_hex(6))
@@ -191,7 +191,11 @@ class Handler(BaseHTTPRequestHandler):
   if self.server.phone or not self.valid():return self.send_error(403)
   f=self.path.split('?')[0].strip('/') or 'index.html'
   if f=='version':
-   return self.send(json.dumps(dict(version='0.6',installed=INSTALLED,practice=PRACTICE)).encode())
+   return self.send(json.dumps(dict(version='0.6.1',installed=INSTALLED,practice=PRACTICE)).encode())
+  if f=='stationery.ico':
+   logo=ROOT/'stationery.ico'
+   if logo.is_file():return self.send(logo.read_bytes(),'image/x-icon')
+   f='brand.svg'
   if f not in ('brand.svg','counter.js','index.html','app.js','photos.js','style.css','icons.js','desk.svg'):return self.send_error(404)
   self.send((ROOT/'web'/f).read_bytes(),{'.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.svg':'image/svg+xml'}[P(f).suffix])
  def do_POST(self):

@@ -25,11 +25,11 @@ function dashboard(){
 function go(n){$('aside').classList.remove('open');if(n==3)return sale();current=n;render();scrollTo(0,0)}
 function render(){
  if(S.studioOnly){
-  $('aside').innerHTML='<div class="brand">Saurabh Stationery</div>'+[2,7].map(i=>btn(nav[i],'go('+i+')',navIcons[i],current===i?'on':'')).join('')+'<div class="spacer"></div><small>Photo studio · Local</small>'
+  $('aside').innerHTML='<div class="brand"><img src="stationery.ico" width="46" height="46" alt="">Saurabh Stationery</div>'+[2,7].map(i=>btn(nav[i],'go('+i+')',navIcons[i],current===i?'on':'')).join('')+'<div class="spacer"></div><small>Photo studio · Local</small>'
   $('header').innerHTML='<h2>'+nav[current]+'</h2>'+btn(current===7?'Back to photos':'API settings',current===7?'go(2)':'go(7)',current===7?'image':'settings')
   return current===7?settings():photos()
  }
- $('aside').innerHTML=`<div class="brand"><img src="brand.svg" width="46" height="46" alt=""><div>Saurabh<small>Stationery · v0.6</small></div></div>`+nav.map((n,j)=>(j==0?'<div class="navlabel">Workspace</div>':j==3?'<div class="navlabel">Business</div>':j==7?'<div class="spacer"></div><hr>':'')+btn(n,'go('+j+')',navIcons[j],current===j?'on':'')).join('')+btn('Close Day','closing()','book-check')
+ $('aside').innerHTML=`<div class="brand"><img src="stationery.ico" width="46" height="46" alt=""><div>Saurabh<small>Stationery · v0.6.1</small></div></div>`+nav.map((n,j)=>(j==0?'<div class="navlabel">Workspace</div>':j==3?'<div class="navlabel">Business</div>':j==7?'<div class="spacer"></div><hr>':'')+btn(n,'go('+j+')',navIcons[j],current===j?'on':'')).join('')+btn('Close Day','closing()','book-check')
  $('header').innerHTML=`<div class="row"><button id="menu" onclick="$('aside').classList.add('open')">${icon('menu')}</button><h2>${nav[current]}</h2></div><div class="row"><div class="row date muted"><span id="istDay"></span></div><strong id="istClock"></strong><span class="tag">${S.practice?'Practice':'Local'}</span>${btn(S.alerts.length||'','go(4)','bell','plain')}<div class="avatar">SS</div></div>`
  ;[dashboard,printing,photos,sale,transactions,reports,planner,settings][current]()
  tickClock()

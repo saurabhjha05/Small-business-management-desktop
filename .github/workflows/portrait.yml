@@ -1,7 +1,7 @@
-name: Build Saurabh Stationery 0.6
+name: Build Saurabh Stationery 0.6.1
 on:
   push:
-    branches: [desktop-v0.6]
+    branches: [desktop-v0.6.1]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,8 +30,11 @@ jobs:
           }
           & $compiler setup.iss
           if ($LASTEXITCODE) { throw 'Setup compilation failed' }
+          # Distinguish the test icon from the packaged fallback and verify the selected bytes end to end.
+          $fixture = Join-Path $PWD 'output\Saurabh-Stationery(1).ico'
+          [IO.File]::WriteAllBytes($fixture, [byte[]]([IO.File]::ReadAllBytes((Resolve-Path 'dist\shop.ico').Path) + @(0,0)))
           $target = "$env:RUNNER_TEMP\Installed Shop"
-          $setup = Start-Process -FilePath .\output\Saurabh-Stationery-Setup-0.6.exe -WindowStyle Hidden -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$target`"" -PassThru -Wait
+          $setup = Start-Process -FilePath .\output\Saurabh-Stationery-Setup-0.6.1.exe -WindowStyle Hidden -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$target`"" -PassThru -Wait
           if ($setup.ExitCode) { throw "Install failed with $($setup.ExitCode)" }
           "TEST_APP=$target" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Test offline AI, provider contracts and Windows key storage
@@ -59,13 +62,13 @@ jobs:
       - name: Verify and hash the installer
         run: |
           Set-Location output
-          $file = "Saurabh-Stationery-Setup-0.6.exe"
+          $file = "Saurabh-Stationery-Setup-0.6.1.exe"
           $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLower()
           "$hash  $file" | Set-Content -Encoding ascii "$file.sha256"
           Write-Output "$file $hash"
       - uses: actions/upload-artifact@v4
         with:
-          name: Saurabh-Stationery-Windows-0.6
-          path: desktop/output/Saurabh-Stationery-Setup-0.6.exe*
+          name: Saurabh-Stationery-Windows-0.6.1
+          path: desktop/output/Saurabh-Stationery-Setup-0.6.1.exe*
           if-no-files-found: error
           compression-level: 0

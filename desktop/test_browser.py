@@ -53,6 +53,20 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
                 assert page.evaluate("document.querySelector('.brand img').naturalWidth>0")
                 assert page.evaluate("""['00:30','06:29','06:30','11:29','11:30','16:00'].map(t=>greeting(new Date('2026-12-24T'+t+':00Z')))""")==[
                     'Good morning','Good morning','Good afternoon','Good afternoon','Good evening','Good evening']
+                assert page.evaluate("""['04:59','05:00','11:59','12:00','16:59','17:00','21:59','22:00','23:59','00:00','02:20'].map(t=>greeting(new Date('2026-12-24T'+t+':00+05:30')))""")==[
+                    'Good night','Good morning','Good morning','Good afternoon','Good afternoon','Good evening',
+                    'Good evening','Good night','Good night','Good night','Good night']
+                assert page.evaluate("""() => {
+                    const simulate=t=>{tickClock(new Date('2026-12-24T'+t+':00+05:30'));return document.querySelector('#welcome').textContent}
+                    const states=['21:59','22:00','02:20','05:00'].map(simulate)
+                    tickClock()
+                    return states
+                }""")==['Good evening!','Good night!','Good night!','Good morning!']
+                assert (dist/'stationery.ico').read_bytes()==Path('output/Saurabh-Stationery(1).ico').read_bytes()
+                resp=page.request.get(base+'/stationery.ico')
+                assert resp.ok and resp.body()==(dist/'stationery.ico').read_bytes()
+                assert page.locator('link[rel="icon"]').get_attribute('href')=='stationery.ico'
+                print('Passed original icon route, favicon and greeting at 02:20 and all IST boundaries')
                 expect(page.get_by_text('Ask MEENA')).to_have_count(0)
                 expect(page.locator('.quick button',has_text='BSES')).to_have_count(0)
                 page.locator('.quick button',has_text='Stationery').click()
@@ -91,9 +105,9 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
                 # Launching a second shortcut must reuse the existing service.
                 subprocess.run(command+['launcher.pyw'],cwd=dist,env=env,check=True,timeout=10)
                 assert page.evaluate("R['8 photos']") == 79
-                assert (ledger.parent/'Backups'/'before-0.6.db').exists()
+                assert (ledger.parent/'Backups'/'before-0.6.1.db').exists()
                 assert page.evaluate("api('photoKeys').then(k=>k.cutout)") == 'saved'
-                expect(page.locator('.brand')).to_contain_text('v0.6')
+                expect(page.locator('.brand')).to_contain_text('v0.6.1')
             page.locator('#sourcePhoto').set_input_files(photo)
             expect(page.locator('#frameHint')).to_contain_text('Full photo')
             expect(page.locator('.photoMethods button')).to_have_count(2)

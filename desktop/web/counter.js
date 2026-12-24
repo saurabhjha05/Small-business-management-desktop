@@ -21,7 +21,7 @@ function cashPanel(){
  const label=!enabled?'Paused':cashState.due?'Cash check due now':
   'Next check · '+indiaDate.format(next)+' at '+indiaTime.format(next).toUpperCase()+' IST'
  return `<section class="card between"><div><h2>Cash reminder</h2><p>${label}</p>
- <small>Every six hours while the shop service runs. Closed days are skipped.</small></div>
+ <small>At 1 PM and 8 PM IST while the shop service runs. Closed days are skipped.</small></div>
  ${btn(enabled?'Pause reminders':'Resume reminders',enabled?"checkCash('disable')":"checkCash('enable')",'bell')}</section>`
 }
 async function checkCash(action=''){
@@ -37,8 +37,7 @@ async function checkCash(action=''){
  slot.innerHTML=state.due?`<div class="between"><div><b>Have you recorded your cash sales?</b>
  <p>Check the ledger and add any missing cash entries.</p></div><div class="inline">
  ${btn('Enter cash','sale()','banknote','primary')}
- ${btn('All recorded',"checkCash('done')",'check')}
- ${btn('In 15 min',"checkCash('later')",'','plain')}</div></div>`:''
+ ${btn('All recorded',"checkCash('done')",'check')}</div></div>`:''
  if(panel)panel.innerHTML=cashPanel()
 }
 let tipBusy=false

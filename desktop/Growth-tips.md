@@ -237,5 +237,5 @@
 - Write a one-page guide for a routine print order. Ask someone else to follow it and improve any confusing step.
 - Test a fixed pickup period for bulk orders. Count whether walk-in customers wait less during that week.
 - Identify one task only you can currently do. Show a trusted helper the process using a sample job with no customer data.
-- Use the six-hour cash reminder to check for missed entries. Compare the day’s recorded cash with the drawer before closing.
+- Use the twice-daily cash reminders to check for missed entries. Compare the day’s recorded cash with the drawer before closing.
 - Hold a ten-minute Sunday review. Pick one experiment to continue, one to stop and one new idea to try in Uttam Nagar.

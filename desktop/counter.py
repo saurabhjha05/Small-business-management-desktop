@@ -1,12 +1,11 @@
 """Local dashboard services. No web or GPS access."""
-from datetime import timedelta
+from datetime import timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 import json
 import random
 
-SIX_HOURS = 6 * 60 * 60
-SNOOZE = 15 * 60
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 def read_setting(c, name):
@@ -19,43 +18,35 @@ def store_setting(c, name, data):
 
 
 def cash(c, now, action='', expected=None, notify=False):
-    """Keep a six-hour cadence across restarts. Collapse missed slots into one."""
-    stamp = int(now.timestamp())
-    state = read_setting(c, 'cash-check')
-    before = state.copy()
-    state.setdefault('next', stamp + SIX_HOURS)
-    if action == 'disable':
-        state = {'off': True}
-    if state.get('off'):
-        if action == 'enable':
-            state = {'next': stamp + SIX_HOURS}
-        else:
-            if state != before:
-                store_setting(c, 'cash-check', state)
-            return {'enabled': False}
-    closed = bool(c.execute('select 1 from closing where day=?',
-                            (now.date().isoformat(),)).fetchone())
-    if stamp >= state['next']:
-        slot = state['next'] + ((stamp - state['next']) // SIX_HOURS) * SIX_HOURS
-        state = {'next': slot + SIX_HOURS, 'pending': slot}
-    if closed:
-        state = {'next': state['next']}
-    pending = state.get('pending')
-    if pending and pending == expected:
-        if action == 'done':
-            state = {'next': state['next']}
-        elif action == 'later':
-            state['pending'] = min(stamp + SNOOZE, state['next'])
-            state.pop('shown', None)
+    """Two IST slots. A missed check can still appear within its hour."""
+    now = now.astimezone(IST)
+    before = read_setting(c, 'cash-check')
+    state = {'last': before.get('last', 0)}
+    if action == 'disable' or (before.get('off') and action != 'enable'):
+        state['off'] = True
+        if state != before:
+            store_setting(c, 'cash-check', state)
+        return {'enabled': False}
+    day = now.replace(hour=13, minute=0, second=0, microsecond=0)
+    evening = day.replace(hour=20)
+    upcoming = next(t for t in (day, evening, day + timedelta(days=1)) if t > now)
+    slot = int(now.replace(minute=0, second=0, microsecond=0).timestamp())
+    if now.hour in (13, 20):
+        closed = c.execute('select 1 from closing where day=?',
+                           (now.date().isoformat(),)).fetchone()
+        if slot > state['last']:
+            state.update(last=slot, pending=slot)
+        elif before.get('pending') == slot:
+            state = before.copy()
+        if closed or (action == 'done' and expected == slot):
+            state = {'last': state['last']}
     due = state.get('pending', 0)
-    visible = bool(due and stamp >= due)
-    announce = visible and notify and state.get('shown') != due
+    announce = bool(due and notify and not state.get('shown'))
     if announce:
-        state['shown'] = due
-    if before != state:
+        state['shown'] = True
+    if state != before:
         store_setting(c, 'cash-check', state)
-    return {'enabled': True, 'due': due if visible else 0,
-            'next': state['next'] if visible else due or state['next'], 'announce': announce}
+    return {'enabled': True, 'due': due, 'next': int(upcoming.timestamp()), 'announce': announce}
 
 
 @lru_cache(maxsize=1)

@@ -1,11 +1,9 @@
-Upgrading to Saurabh Stationery 0.6.2
+Saurabh Stationery 0.6.3
 
-1. In the old app, choose Settings > Back up now.
-2. Stop the old shop and practice services using their Start menu shortcuts before installation. Closing a browser window alone leaves the service running.
-3. If the earlier version starts at sign-in, turn off its startup entry before enabling startup here.
-4. Save Saurabh-Stationery(2).ico beside this installer or in Downloads. Check the logo page and browse for the file if it was renamed.
-5. Use the new Saurabh Stationery 0.6.2 shortcut under your usual Windows login. Check the ledger and phone connection before entering new sales.
+Finish sales and printing, choose Settings > Back up now, and close the shop tabs. Setup will try to stop the installed 0.6 services. If a service stays open, use its Stop shortcut in the Start menu.
 
-Installed versions share the Data and Practice folders under the user's local Saurabh Stationery folder. Portable copies with a Private folder need a separate transfer.
+Use the same Windows account and installation folder. Keep the existing app and data. The shop logo is included. Reopen the app after installation and check the ledger. The phone can reconnect with its existing pairing.
 
-The first cash check is due six hours after starting the main shop. Use Reminders to see the time or pause checks. Android 0.4 can continue to use the existing pairing.
+Portable copies with a Private folder require a separate data transfer.
+
+Cash reminders run at 1 PM and 8 PM IST while the shop service is running. Pause them under Reminders.

@@ -25,16 +25,10 @@ portrait.fetch_model()
 (target / "ai").mkdir()
 shutil.copy2(portrait.MODEL, target / "ai")
 urllib.request.urlretrieve("https://www.apache.org/licenses/LICENSE-2.0.txt", target / "ai" / "LICENSE.txt")
-# Package the existing app logo as a PNG-compressed Windows icon.
-from playwright.sync_api import sync_playwright
-import struct
-with sync_playwright() as p:
-    browser = p.chromium.launch(channel="msedge")
-    page = browser.new_page(viewport={"width":256,"height":256})
-    page.set_content('<style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style>' +
-                     Path("web/brand.svg").read_text(encoding="utf-8"))
-    png = page.screenshot(omit_background=True)
-    browser.close()
-header = struct.pack("<HHHBBBBHHII",0,1,1,0,0,0,0,1,32,len(png),22)
-(target / "shop.ico").write_bytes(header + png)
-
+from PIL import Image
+logo = Path('Saurabh-Stationery.ico')
+with Image.open(logo) as icon:
+    if icon.format != 'ICO':
+        raise ValueError('Missing original Windows icon')
+    icon.load()
+shutil.copyfile(logo, target / 'shop.ico')

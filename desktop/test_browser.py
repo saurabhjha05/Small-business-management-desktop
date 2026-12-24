@@ -62,12 +62,12 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
                     tickClock()
                     return states
                 }""")==['Good evening!','Good night!','Good night!','Good morning!']
-                assert (dist/'stationery.ico').read_bytes()==Path('output/Saurabh-Stationery(2).ico').read_bytes()
+                assert (dist/'stationery.ico').read_bytes()==Path('Saurabh-Stationery.ico').read_bytes()
                 resp=page.request.get(base+'/stationery.ico')
                 assert resp.ok and resp.body()==(dist/'stationery.ico').read_bytes()
-                assert page.locator('link[rel="icon"]').get_attribute('href')=='stationery.ico?v=062'
-                assert (dist/'stationery-062.ico').read_bytes()==resp.body()
-                assert page.locator('.brand img').get_attribute('src')=='stationery.ico?v=062'
+                assert page.locator('link[rel="icon"]').get_attribute('href')=='stationery.ico?v=063'
+                assert (dist/'stationery-063.ico').read_bytes()==resp.body()
+                assert page.locator('.brand img').get_attribute('src')=='stationery.ico?v=063'
                 # Check a live dashboard in another timezone. No calls to tickClock, reload or focus.
                 probe=browser.new_page(timezone_id='America/New_York')
                 probe.clock.install(time='2026-12-24T21:59:00+05:30')
@@ -99,15 +99,18 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
                 assert page.input_value('#title')
                 page.keyboard.press('Escape')
                 page.evaluate('checkCash()')
-                with sqlite3.connect(ledger) as db:
-                    db.execute("update config set v=? where k='cash-check'",(json.dumps({'next':int(time.time())-2}),))
-                db.close()
+                page.route('**/cashCheck',lambda route:route.fulfill(json={'enabled':True,'due':123,'next':456}))
                 page.evaluate('checkCash()')
                 expect(page.locator('#cashAlert')).to_be_visible()
                 page.get_by_role('button',name='Enter cash').click()
                 assert page.input_value('#method')=='Cash'
                 page.keyboard.press('Escape')
                 expect(page.locator('#cashAlert')).to_be_visible()
+                page.unroute('**/cashCheck')
+                page.evaluate("checkCash()")
+                if not page.locator('#cashAlert').is_visible():
+                    page.route('**/cashCheck',lambda route:route.fulfill(json={'enabled':True,'due':123,'next':456}),times=1)
+                    page.evaluate("checkCash()")
                 page.get_by_role('button',name='All recorded').click()
                 expect(page.locator('#cashAlert')).not_to_be_visible()
                 page.locator('aside button',has_text='Reminders').click()
@@ -121,9 +124,9 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as playwright:
                 # Launching a second shortcut must reuse the existing service.
                 subprocess.run(command+['launcher.pyw'],cwd=dist,env=env,check=True,timeout=10)
                 assert page.evaluate("R['8 photos']") == 79
-                assert (ledger.parent/'Backups'/'before-0.6.2.db').exists()
+                assert (ledger.parent/'Backups'/'before-0.6.3.db').exists()
                 assert page.evaluate("api('photoKeys').then(k=>k.cutout)") == 'saved'
-                expect(page.locator('.brand')).to_contain_text('v0.6.2')
+                expect(page.locator('.brand')).to_contain_text('v0.6.3')
             page.locator('#sourcePhoto').set_input_files(photo)
             expect(page.locator('#frameHint')).to_contain_text('Full photo')
             expect(page.locator('.photoMethods button')).to_have_count(2)

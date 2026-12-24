@@ -18,7 +18,7 @@ def message(text):
     if os.getenv('SHOP_TEST'):
         raise RuntimeError(text)
     if not QUIET:
-        ctypes.windll.user32.MessageBoxW(None, text, 'Saurabh Stationery 0.6.2', 48)
+        ctypes.windll.user32.MessageBoxW(None, text, 'Saurabh Stationery 0.6.3', 48)
 
 
 def previous_service():
@@ -29,7 +29,7 @@ def previous_service():
         if reply.status != 200:
             return False
         info = json.loads(reply.read(1024))
-        if info != {'version':'0.6.2', 'installed':True, 'practice':PRACTICE}:
+        if info != {'version':'0.6.3', 'installed':True, 'practice':PRACTICE}:
             return False
         if '--stop' in sys.argv:
             client.request('POST', '/stopDesktop', b'{}', {'X-Shop':'local','Origin':URL})
@@ -64,7 +64,7 @@ def start():
     except OSError:
         if not previous_service():
             message("An earlier version or another program is using port " + str(PORT) +
-                    ". Use the old Start menu shortcut to stop its background service, then reopen 0.6.2. "
+                    ". Use the old Start menu shortcut to stop its background service, then reopen 0.6.3. "
                     "If it starts automatically, disable its old sign-in shortcut.")
         return
     sys.argv.append('--installed')

@@ -25,11 +25,11 @@ function dashboard(){
 function go(n){$('aside').classList.remove('open');if(n==3)return sale();current=n;render();scrollTo(0,0)}
 function render(){
  if(S.studioOnly){
-  $('aside').innerHTML='<div class="brand"><img src="stationery.ico?v=062" width="46" height="46" alt="">Saurabh Stationery</div>'+[2,7].map(i=>btn(nav[i],'go('+i+')',navIcons[i],current===i?'on':'')).join('')+'<div class="spacer"></div><small>Photo studio · Local</small>'
+  $('aside').innerHTML='<div class="brand"><img src="stationery.ico?v=063" width="46" height="46" alt="">Saurabh Stationery</div>'+[2,7].map(i=>btn(nav[i],'go('+i+')',navIcons[i],current===i?'on':'')).join('')+'<div class="spacer"></div><small>Photo studio · Local</small>'
   $('header').innerHTML='<h2>'+nav[current]+'</h2>'+btn(current===7?'Back to photos':'API settings',current===7?'go(2)':'go(7)',current===7?'image':'settings')
   return current===7?settings():photos()
  }
- $('aside').innerHTML=`<div class="brand"><img src="stationery.ico?v=062" width="46" height="46" alt=""><div>Saurabh<small>Stationery · v0.6.2</small></div></div>`+nav.map((n,j)=>(j==0?'<div class="navlabel">Workspace</div>':j==3?'<div class="navlabel">Business</div>':j==7?'<div class="spacer"></div><hr>':'')+btn(n,'go('+j+')',navIcons[j],current===j?'on':'')).join('')+btn('Close Day','closing()','book-check')
+ $('aside').innerHTML=`<div class="brand"><img src="stationery.ico?v=063" width="46" height="46" alt=""><div>Saurabh<small>Stationery · v0.6.3</small></div></div>`+nav.map((n,j)=>(j==0?'<div class="navlabel">Workspace</div>':j==3?'<div class="navlabel">Business</div>':j==7?'<div class="spacer"></div><hr>':'')+btn(n,'go('+j+')',navIcons[j],current===j?'on':'')).join('')+btn('Close Day','closing()','book-check')
  $('header').innerHTML=`<div class="row"><button id="menu" onclick="$('aside').classList.add('open')">${icon('menu')}</button><h2>${nav[current]}</h2></div><div class="row"><div class="row date muted"><span id="istDay"></span></div><strong id="istClock"></strong><span class="tag">${S.practice?'Practice':'Local'}</span>${btn(S.alerts.length||'','go(4)','bell','plain')}<div class="avatar">SS</div></div>`
  ;[dashboard,printing,photos,sale,transactions,reports,planner,settings][current]()
  tickClock()
@@ -67,7 +67,7 @@ function download(data,name){const a=document.createElement('a');a.href=URL.crea
 async function excel(){download((await api('export')).file,'Saurabh-'+S.day+'.xlsx')}
 async function settings(){
  if(S.studioOnly){page.innerHTML=keyPanel();await showKeys();return}
- page.innerHTML=`${keyPanel()}<section class="card stack"><div class="between"><h2>Rates & thresholds</h2>${btn('Save rates','saveRates()','check','primary')}</div><div class="grid" style="--n:3">${Object.entries(R).map(([k,v],i)=>field(k,'r'+i,v,'number','min="0" step=".01"')).join('')}</div><small>B&W bulk applies to the entire job. Duplex is priced per sheet. Choose colour discounts manually. BSES uses each started ₹1,000.</small></section>
+ page.innerHTML=`<section class="card between"><div><h2>Windows desktop · 0.6.3</h2><small>For a newer Windows version, run its setup over this installation.</small></div><a target="_blank" rel="noopener noreferrer" href="https://github.com/saurabhjha05/Small-business-management-desktop/releases">View updates on GitHub</a></section>${keyPanel()}<section class="card stack"><div class="between"><h2>Rates & thresholds</h2>${btn('Save rates','saveRates()','check','primary')}</div><div class="grid" style="--n:3">${Object.entries(R).map(([k,v],i)=>field(k,'r'+i,v,'number','min="0" step=".01"')).join('')}</div><small>B&W bulk applies to the entire job. Duplex is priced per sheet. Choose colour discounts manually. BSES uses each started ₹1,000.</small></section>
  <section class="card stack"><h2>Android phone · ${S.linked?'Paired':'Not paired'}</h2><p>Connect both devices to your private shop Wi-Fi. Pairing enables the phone service on this computer.</p><div class="inline">${btn('Pair phone','pair()','smartphone','primary')}${btn('Revoke phone',`api('unlink').then(()=>goSettings())`)}</div></section><section class="card stack"><h2>Records</h2><div class="inline">${btn('Back up now',`api('backup').then(d=>toast('Backup saved to '+d.folder))`,'database')}${btn('Export Excel','excel()','download')}</div></section>`;await showKeys()}
 async function goSettings(){await refresh();settings()}
 async function saveRates(){let d={};Object.keys(R).forEach((k,i)=>d[k]=val('r'+i));await api('rates',d);await goSettings();toast('Rates saved')}

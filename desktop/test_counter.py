@@ -17,28 +17,31 @@ with tempfile.TemporaryDirectory() as profile:
     import shop
     t = datetime(2026,12,24,9,15,tzinfo=timezone(timedelta(hours=5,minutes=30)))
     with shop.db() as c:
-        first = counter.cash(c,t)
-        assert first['next']==int(t.timestamp())+21600
-        assert not counter.cash(c,t+timedelta(seconds=21599))['due']
-        six=t+timedelta(hours=6)
-        check=counter.cash(c,six,notify=True)
-        assert check['announce'] and check['due']==first['next']
-        assert not counter.cash(c,six,notify=True)['announce']
-        assert not counter.cash(c,six,'later',check['due'])['due']
+        counter.store_setting(c,'cash-check',{'next':1})
+        day=t.replace(hour=13,minute=0)
+        eve=day.replace(hour=20)
+        assert counter.cash(c,t)['next']==int(day.timestamp())
+        assert not counter.cash(c,day-timedelta(seconds=1))['due']
+        check=counter.cash(c,day.astimezone(timezone.utc),notify=True)
+        assert check['announce'] and check['next']==int(eve.timestamp())
     c.close()
     with shop.db() as c:
-        assert not counter.cash(c,six+timedelta(minutes=14))['due']
-        after=six+timedelta(minutes=15)
-        due=counter.cash(c,after)['due']
-        assert due
-        assert not counter.cash(c,after,'done',due)['due']
-        assert counter.cash(c,t+timedelta(hours=12))['due']
-        c.execute("insert into closing (day) values(?)",(t.date().isoformat(),))
-        assert not counter.cash(c,t+timedelta(hours=12))['due']
-        future=t+timedelta(days=2,hours=1)
-        assert counter.cash(c,future)['due']
+        assert not counter.cash(c,day,notify=True)['announce']
+        assert not counter.cash(c,day,'done',check['due'])['due']
+        assert not counter.cash(c,day+timedelta(minutes=20))['due']
+        evening=counter.cash(c,eve,'done',check['due'],notify=True)
+        assert evening['announce'] and evening['due']==int(eve.timestamp())
+        assert not counter.cash(c,eve,notify=True)['announce']
+        assert not counter.cash(c,eve+timedelta(hours=1))['due']
+        tomorrow=day+timedelta(days=1)
+        c.execute("insert into closing (day) values(?)",(tomorrow.date().isoformat(),))
+        assert not counter.cash(c,tomorrow)['due']
+        future=day+timedelta(days=2)
         assert not counter.cash(c,future,'disable')['enabled']
-        assert counter.cash(c,future,'enable')['next']==int(future.timestamp())+21600
+        assert not counter.cash(c,future)['enabled']
+        assert counter.cash(c,future,'enable')['next']==int((eve+timedelta(days=2)).timestamp())
+        calls=[counter.cash(c,future+timedelta(days=1,minutes=m),notify=True)['announce'] for m in range(-780,660)]
+        assert sum(calls)==2
         assert c.execute('select count(*) from ledger').fetchone()[0]==0
         c.execute("insert into ledger(id,stamp,kind,category) values('a',?,'Sale','Lamination')",(t.isoformat(),))
         a=counter.next_tip(c,t)
@@ -49,7 +52,7 @@ with tempfile.TemporaryDirectory() as profile:
         assert len(set(tips))==len(counter.ideas())==200
         assert counter.next_tip(c,t)['tip']!=tips[-1]
     c.close()
-    print('Passed six-hour schedule, restart, snooze, closed days, pause and all 200 unique tips')
+    print('Passed two IST slots, restart, dismissal, closed days, pause and all 200 unique tips')
 
     # Run the existing phone handler over real HTTPS on loopback with a test-only shop.
     servers=[]

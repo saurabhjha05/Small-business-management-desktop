@@ -1,0 +1,43 @@
+name: Publish Saurabh Stationery 0.6.3 for Windows
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-windows-0.6.3.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    if: github.event.before == 'ee3d311ea17a710f28171bd8b5a62e3948715d19'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Saurabh-Stationery-Windows-0.6.3
+          run-id: '51521232087'
+          github-token: ${{ github.token }}
+          path: package
+      - name: Verify Windows build and publish installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd package
+          file=Saurabh-Stationery-Setup-0.6.3.exe
+          test "$(gh api "repos/$GH_REPO/actions/runs/51521232087" --jq '.conclusion + ":" + .head_sha')" = "success:6a3071915bc2f95d994bf0bb4d6efda38e948fa7"
+          echo "ea786e587d77b4709e4192feb8a675d721ce9eb5cee4f4f15e0a5e44766c5700  $file" | sha256sum --check
+          sha256sum "$file" > "$file.sha256"
+          cat > notes.md <<'NOTES'
+          ## Windows 10/11 x64
+
+          Download **Saurabh-Stationery-Setup-0.6.3.exe** below. This is the complete shop application. Android stays on v0.4.
+
+          The original shop logo is embedded. Cash reminders run at 1 PM and 8 PM IST while the service is running. Find future downloads under **Settings → View updates on GitHub**.
+
+          Back up the ledger, finish jobs and close shop tabs. Run setup in the same Windows account and 0.6 folder. No uninstall or deletion is needed. Setup tries to stop the running 0.6 services. If needed, use their Stop shortcuts in the Start menu. Reopen and verify your entries.
+
+          The installer is unsigned. Tested on Windows with isolated data including in-place installation, the original icon, ledger backups, Android 0.4 pairing and photo processing.
+          NOTES
+          gh release create v0.6.3 "$file" "$file.sha256" --target "$GITHUB_SHA" --title "Saurabh Stationery 0.6.3 for Windows" --notes-file notes.md

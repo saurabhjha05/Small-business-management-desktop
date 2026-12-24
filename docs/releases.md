@@ -1,5 +1,13 @@
 # Release history
 
+## v0.6.3 — Windows in-place update
+
+[Windows installer](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.6.3/Saurabh-Stationery-Setup-0.6.3.exe) · [Upgrade guide](installation.md)
+
+- Includes the original icon for setup, Windows shortcuts and the dashboard.
+- Keeps the 0.6 installation folder and stops running 0.6 services during setup. Settings links to future releases.
+- Limits cash reminders to 1 PM and 8 PM IST, with no snooze or overnight prompts.
+
 ## v0.6.2 — Windows branding and time checks
 
 [Windows installer](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.6.2/Saurabh-Stationery-Setup-0.6.2.exe) · [Upgrade guide](installation.md)

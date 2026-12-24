@@ -13,9 +13,9 @@ Small retail shops need dependable tools for everyday work. This project brings 
 
 The application is designed around low-cost operation, large readable controls and minimal typing. Most core workflows do not depend on a cloud server or a recurring software subscription.
 
-## Windows 0.6.2
+## Windows 0.6.3
 
-[Download Saurabh Stationery 0.6.2 for Windows x64](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.6.2/Saurabh-Stationery-Setup-0.6.2.exe). Back up and stop the previous service before upgrading. Select your original .ico during setup, then open **Saurabh Stationery 0.6.2** from Start. See the [upgrade guide](docs/installation.md).
+[Download Saurabh Stationery 0.6.3 for Windows x64](https://github.com/saurabhjha05/Small-business-management-desktop/releases/download/v0.6.3/Saurabh-Stationery-Setup-0.6.3.exe). Back up first and close the shop tabs. Run setup under the same Windows login in the existing folder. The original logo is included. See the [upgrade guide](docs/installation.md).
 
 Open **Passport Photos**, choose a picture and click **Offline** for local processing or **Online** for [Cutout Labs](https://www.cutoutlabs.com/docs). Settings lets you save and check a key. Online asks for confirmation before uploading. Read the provider's [privacy notice](https://www.cutoutlabs.com/privacy) and get permission before submitting a portrait.
 
@@ -27,7 +27,7 @@ Offline processing uses two MODNet passes on the CPU and never switches to an on
 
 The dashboard follows Indian Standard Time from the PC clock. Quick Actions opens **Stationery** sales. BSES remains under Quick Billing.
 
-Cash checks start six hours after first launch and repeat every six hours. The app remembers the schedule even after a restart. Select **Enter cash** to open billing, **All recorded** to clear a check or **In 15 min** to snooze. Reminders shows the next check and a pause switch. A running shop service can display a Windows prompt when the dashboard is in the background. Checks are disabled for practice and skipped when the day is closed.
+Cash checks run at **1 PM and 8 PM IST** while the service is running. A missed reminder can appear within the same hour. Choose **Enter cash** to open billing or **All recorded** to dismiss it. Reminders shows the next check and a pause switch. A running shop service can display a Windows prompt when the dashboard is in the background. Checks are disabled for practice and skipped when the day is closed.
 
 **How to grow my business** cycles through [200 shop tips](desktop/Growth-tips.md). It uses Uttam Nagar as the shop location and occasionally prioritises categories with sales in the past 30 days. The selection stays local and remembers which tips have been read. **Remind me** turns a tip into a dated task.
 
@@ -85,7 +85,7 @@ flowchart TD
 
 ## Releases
 
-[Windows v0.6.2](https://github.com/saurabhjha05/Small-business-management-desktop/releases/tag/v0.6.2) includes the full shop application and the photo editor and the updated dashboard.
+[Windows v0.6.3](https://github.com/saurabhjha05/Small-business-management-desktop/releases/tag/v0.6.3) includes the full shop application and the photo editor and the updated dashboard.
 
 - **v0.2** — Portable Windows package, guided practice mode, offline portrait model and bounded print processing.
 - **v0.3** — Windows installer, custom application icon, per-user desktop and Start menu shortcuts, optional startup at sign-in, and separated business and practice databases.
